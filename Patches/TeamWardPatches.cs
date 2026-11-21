@@ -69,13 +69,10 @@ static class WardLocalAccessPatch
 [HarmonyPatch(typeof(PrivateArea), nameof(PrivateArea.Interact))]
 static class WardInteractPatch
 {
-    static bool Prefix(PrivateArea __instance, bool __1, bool __2, ref bool __result, bool __runOriginal)
+    static bool Prefix(PrivateArea __instance, bool __1, bool __2, ref bool __result)
     {
         try
         {
-            // Another mod's prefix (VRPCore's progression gate, a ward mod) already refused this interaction: leave it refused.
-            if (!__runOriginal)
-                return false;
             if (!TeamWard.IsTeamWard(__instance))
                 return true;
             __result = true;

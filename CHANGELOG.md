@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Defensive against other mods (ModGuard).** Each Harmony patch class is applied on its own: one that cannot be applied (game update, another mod's transpiler) is skipped and named in the log, and the rest of the mod still loads. Errors on methods ServerTeams patches are logged as `[Error origin: <mod>]` with the mod whose code threw, once per distinct error; every patch catches its own failures (a prefix falls back to the game method). E on a Team Ward does nothing when another mod's prefix already refused the interaction (VRPCore's gate, a ward mod). `BepInEx/DrakeMods-compat-report.txt` lists loaded plugins and shared methods. The guard is built into this DLL.
+- **Defensive against other mods (ModGuard).** Each Harmony patch class is applied on its own: one that cannot be applied (game update, another mod's transpiler) is skipped and named in the log, and the rest of the mod still loads. Errors on methods ServerTeams patches are logged as `[Error origin: <mod>]` with the mod whose code threw, once per distinct error; every patch catches its own failures (a prefix falls back to the game method). `BepInEx/DrakeMods-compat-report.txt` lists loaded plugins and shared methods. The guard is built into this DLL.
 
 ## 0.1.0-beta.4
 
