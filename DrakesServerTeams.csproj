@@ -128,6 +128,7 @@
     <Compile Include="Testing\TeamsTestHooks.cs" Condition="'$(Configuration)' == 'Debug'" />
     <Compile Include="Spikes\WarSpike.cs" Condition="'$(Configuration)' == 'Debug'" />
     <Compile Include="Spikes\WarCrumble.cs" Condition="'$(Configuration)' == 'Debug'" />
+    <Compile Include="Defense\ModGuard.cs" />
     <Compile Include="DrakesServerTeamsPlugin.cs" />
   </ItemGroup>
   <ItemGroup>

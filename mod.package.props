@@ -5,7 +5,7 @@
     <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
     <RootNamespace>DrakesServerTeams</RootNamespace>
     <AssemblyName>DrakesServerTeams</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <BepInPluginName>DrakesServerTeams</BepInPluginName>
     <BepInGuid>com.drakemods.serverteams</BepInGuid>
     <ModInfoClass>DrakesServerTeamsPlugin</ModInfoClass>

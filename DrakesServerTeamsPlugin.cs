@@ -1,4 +1,5 @@
 using BepInEx;
+using DrakeModsLibs.Defense;
 using HarmonyLib;
 using Jotunn;
 using Jotunn.Managers;
@@ -27,30 +28,38 @@ public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
     float _nextGuard;
     float _nextIdentity;
 
-    internal static void EnablePieceTeams() => PieceTeams.Activate(_harmony);
+    // Isolated patching + attributed errors + overlap report (BepInEx/DrakeMods-compat-report.txt). See Defense/ModGuard.cs.
+    static ModGuard? _guard;
+
+    internal static void EnablePieceTeams()
+    {
+        PieceTeams.Activate(_harmony);
+        _guard?.Arm();
+    }
 
     void Awake()
     {
         Instance = this;
+        _guard = ModGuard.Create(ModName, GUID, Version, typeof(DrakesServerTeamsPlugin).Assembly, _harmony, Logger);
         TeamsConfig.Bind(Config);
         PieceTeams.Init(Logger);
         TeamWard.Register();
         TeamsNet.Init(this, Logger);
         CommandManager.Instance.AddConsoleCommand(new TeamsCommand());
 
-        _harmony.PatchAll(typeof(PlayerSpawnPatch));
-        _harmony.PatchAll(typeof(TeamSpawnPatch));
+        _guard.PatchClass(typeof(PlayerSpawnPatch));
+        _guard.PatchClass(typeof(TeamSpawnPatch));
         foreach (var t in new[] { typeof(PlayerGlowPatch), typeof(NameplatePatch), typeof(GraveSetupPatch), typeof(GraveAwakePatch), typeof(GraveHoverPatch), typeof(CreateTombStonePatch), typeof(MoveToGravePatch),
             typeof(WardEnabledPatch), typeof(WardPermittedPatch), typeof(WardLocalAccessPatch), typeof(WardInteractPatch), typeof(WardHoverPatch),
             typeof(WardBuildContextPatch), typeof(WardDoorContextPatch), typeof(WardChestContextPatch), typeof(WardPlacePatch) })
-            _harmony.PatchAll(t);
+            _guard.PatchClass(t);
 
         gameObject.AddComponent<AdminPanel>();
         gameObject.AddComponent<TeamPicker>();
-        _harmony.PatchAll(typeof(PanelTakeInputPatch));
-        _harmony.PatchAll(typeof(PanelControllerTakeInputPatch));
-        _harmony.PatchAll(typeof(PanelScrollPatch));
-        _harmony.PatchAll(typeof(PanelMouseCapturePatch));
+        _guard.PatchClass(typeof(PanelTakeInputPatch));
+        _guard.PatchClass(typeof(PanelControllerTakeInputPatch));
+        _guard.PatchClass(typeof(PanelScrollPatch));
+        _guard.PatchClass(typeof(PanelMouseCapturePatch));
         TestLabBridge.TryRegister();
         LibsBridge.TryRegister();
 

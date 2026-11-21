@@ -52,7 +52,16 @@ public static class PieceTeams
         if (Active)
             return;
         Active = true;
-        harmony.PatchAll(typeof(PieceSetCreatorPatch));
+        try
+        {
+            harmony.PatchAll(typeof(PieceSetCreatorPatch));
+        }
+        catch (System.Exception ex)
+        {
+            // Called from other mods' code: a failed patch must not become their exception.
+            _log.LogWarning($"Piece teams patch could not be applied (another mod or a game update changed PieceSetCreator?): {ex.GetBaseException().Message}");
+        }
+
         _log.LogInfo("Piece teams on (requested by another mod).");
     }
 

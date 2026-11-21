@@ -1,5 +1,16 @@
 # DrakesServerTeams
 
+## 0.2.1
+
+No gameplay change.
+
+- **Defensive against other mods.** The mod no longer assumes it is alone in the game:
+  - Each Harmony patch class is applied on its own. If one cannot be applied (a game update, or another mod's transpiler broke the method) it is skipped and named in the log with the other mods patching that type; the rest of the mod still loads. Before, the first failure stopped the whole patch run.
+  - A finalizer on every method this mod patches attributes errors. A log line now says whether the error came from **DrakesServerTeams** or from another mod (named, with its GUID and version), once per distinct error with a count. An error in a DrakesServerTeams postfix is contained so it cannot break the game method; the game method is never skipped on our account.
+  - After all plugins load, `BepInEx/DrakeMods-compat-report.txt` lists the loaded plugins and every method this mod shares with other mods, flagging the risky ones (another mod's transpiler, or a prefix that can skip the original). **Send that file with `LogOutput.log` when reporting a conflict.**
+  - Set the environment variable `DRAKEMODS_NO_GUARD=1` to turn the error finalizers off (isolated patching stays).
+- Switching piece teams on (called by other mods such as LockSmith) can no longer throw into the caller if its patch cannot be applied.
+
 ## 0.2.0
 
 **No code or gameplay change from 0.1.0-beta.4.** This release is the first one tested on a real dedicated server with two real players (a Game Pass client and a Steam client, joined through PlayFab crossplay) instead of one test world with simulated players.
