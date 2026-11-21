@@ -11,8 +11,15 @@ static class WardEnabledPatch
 {
     static void Postfix(PrivateArea __instance, ref bool __result)
     {
-        if (!__result && TeamWard.IsTeamWard(__instance))
-            __result = true;
+        try
+        {
+            if (!__result && TeamWard.IsTeamWard(__instance))
+                __result = true;
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardEnabledPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -25,8 +32,15 @@ static class WardPermittedPatch
 {
     static void Postfix(PrivateArea __instance, long playerID, ref bool __result)
     {
-        if (!__result && TeamWard.IsTeamWard(__instance))
-            __result = TeamWard.Permits(__instance, playerID);
+        try
+        {
+            if (!__result && TeamWard.IsTeamWard(__instance))
+                __result = TeamWard.Permits(__instance, playerID);
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardPermittedPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -35,9 +49,16 @@ static class WardLocalAccessPatch
 {
     static void Postfix(PrivateArea __instance, ref bool __result)
     {
-        if (__result || !TeamWard.IsTeamWard(__instance) || Player.m_localPlayer == null)
-            return;
-        __result = TeamWard.Permits(__instance, Player.m_localPlayer.GetPlayerID());
+        try
+        {
+            if (__result || !TeamWard.IsTeamWard(__instance) || Player.m_localPlayer == null)
+                return;
+            __result = TeamWard.Permits(__instance, Player.m_localPlayer.GetPlayerID());
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardLocalAccessPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -48,24 +69,35 @@ static class WardLocalAccessPatch
 [HarmonyPatch(typeof(PrivateArea), nameof(PrivateArea.Interact))]
 static class WardInteractPatch
 {
-    static bool Prefix(PrivateArea __instance, bool __1, bool __2, ref bool __result)
+    static bool Prefix(PrivateArea __instance, bool __1, bool __2, ref bool __result, bool __runOriginal)
     {
-        if (!TeamWard.IsTeamWard(__instance))
-            return true;
-        __result = true;
-        if (__1)
-            return false; // holding the key repeats; act once
-        if (__2)
+        try
         {
-            if (TeamWard.LocalIsAdmin())
-                AdminPanel.OpenWard(__instance);
-            else
-                TeamsNet.Say("Only admins can change a Team Ward.");
+            // Another mod's prefix (VRPCore's progression gate, a ward mod) already refused this interaction: leave it refused.
+            if (!__runOriginal)
+                return false;
+            if (!TeamWard.IsTeamWard(__instance))
+                return true;
+            __result = true;
+            if (__1)
+                return false; // holding the key repeats; act once
+            if (__2)
+            {
+                if (TeamWard.LocalIsAdmin())
+                    AdminPanel.OpenWard(__instance);
+                else
+                    TeamsNet.Say("Only admins can change a Team Ward.");
+                return false;
+            }
+            var team = TeamsAPI.GetTeam(TeamWard.TeamOf(__instance));
+            TeamsNet.Say(team != null ? $"{team.DisplayName} Team Ward: {TeamWard.Summary(__instance)}" : $"Team Ward with no team: {TeamWard.Summary(__instance)}");
             return false;
         }
-        var team = TeamsAPI.GetTeam(TeamWard.TeamOf(__instance));
-        TeamsNet.Say(team != null ? $"{team.DisplayName} Team Ward: {TeamWard.Summary(__instance)}" : $"Team Ward with no team: {TeamWard.Summary(__instance)}");
-        return false;
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardInteractPatch.Prefix", __guardEx);
+            return true;
+        }
     }
 }
 
@@ -74,14 +106,21 @@ static class WardHoverPatch
 {
     static void Postfix(PrivateArea __instance, ref string __result)
     {
-        if (!TeamWard.IsTeamWard(__instance))
-            return;
-        var team = TeamsAPI.GetTeam(TeamWard.TeamOf(__instance));
-        var line = team != null ? $"<color={team.Color}>{team.DisplayName}</color>" : "no team";
-        var own = Player.m_localPlayer != null && team != null
-                  && string.Equals(TeamsAPI.GetTeamId(Player.m_localPlayer), team.Id, StringComparison.OrdinalIgnoreCase);
-        __result = $"{TeamWard.Display}\n{line}\n{(own || TeamWard.LocalIsAdmin() ? "your team's ward" : "protected")}"
-                   + (TeamWard.LocalIsAdmin() ? "\n[<color=yellow><b>Shift+E</b></color>] settings" : "");
+        try
+        {
+            if (!TeamWard.IsTeamWard(__instance))
+                return;
+            var team = TeamsAPI.GetTeam(TeamWard.TeamOf(__instance));
+            var line = team != null ? $"<color={team.Color}>{team.DisplayName}</color>" : "no team";
+            var own = Player.m_localPlayer != null && team != null
+                      && string.Equals(TeamsAPI.GetTeamId(Player.m_localPlayer), team.Id, StringComparison.OrdinalIgnoreCase);
+            __result = $"{TeamWard.Display}\n{line}\n{(own || TeamWard.LocalIsAdmin() ? "your team's ward" : "protected")}"
+                       + (TeamWard.LocalIsAdmin() ? "\n[<color=yellow><b>Shift+E</b></color>] settings" : "");
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardHoverPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -101,7 +140,17 @@ static class WardBuildContextPatch
         }
     }
 
-    static void Prefix() => TeamWard.Enter(WardKind.Build);
+    static void Prefix()
+    {
+        try
+        {
+            TeamWard.Enter(WardKind.Build);
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardBuildContextPatch.Prefix", __guardEx);
+        }
+    }
 
     static Exception? Finalizer(Exception? __exception)
     {
@@ -123,7 +172,17 @@ static class WardDoorContextPatch
         }
     }
 
-    static void Prefix() => TeamWard.Enter(WardKind.Door);
+    static void Prefix()
+    {
+        try
+        {
+            TeamWard.Enter(WardKind.Door);
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardDoorContextPatch.Prefix", __guardEx);
+        }
+    }
 
     static Exception? Finalizer(Exception? __exception)
     {
@@ -145,7 +204,17 @@ static class WardChestContextPatch
         }
     }
 
-    static void Prefix() => TeamWard.Enter(WardKind.Chest);
+    static void Prefix()
+    {
+        try
+        {
+            TeamWard.Enter(WardKind.Chest);
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardChestContextPatch.Prefix", __guardEx);
+        }
+    }
 
     static Exception? Finalizer(Exception? __exception)
     {
@@ -163,11 +232,19 @@ static class WardPlacePatch
     // PlacePiece returns nothing in the live game, so a refusal is just skipping it.
     static bool Prefix(Piece piece)
     {
-        if (piece == null || !piece.gameObject.name.StartsWith(TeamWard.PrefabName, StringComparison.Ordinal))
+        try
+        {
+            if (piece == null || !piece.gameObject.name.StartsWith(TeamWard.PrefabName, StringComparison.Ordinal))
+                return true;
+            if (!TeamsConfig.TeamWardAdminOnly || TeamWard.LocalIsAdmin())
+                return true;
+            TeamsNet.Say("Only admins can place a Team Ward.");
+            return false;
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("WardPlacePatch.Prefix", __guardEx);
             return true;
-        if (!TeamsConfig.TeamWardAdminOnly || TeamWard.LocalIsAdmin())
-            return true;
-        TeamsNet.Say("Only admins can place a Team Ward.");
-        return false;
+        }
     }
 }

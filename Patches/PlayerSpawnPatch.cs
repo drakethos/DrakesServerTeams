@@ -8,7 +8,14 @@ static class PlayerSpawnPatch
 {
     static void Postfix(Player __instance)
     {
-        if (__instance == Player.m_localPlayer)
-            TeamsNet.OnLocalPlayerSpawned();
+        try
+        {
+            if (__instance == Player.m_localPlayer)
+                TeamsNet.OnLocalPlayerSpawned();
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("PlayerSpawnPatch.Postfix", __guardEx);
+        }
     }
 }

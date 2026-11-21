@@ -52,7 +52,14 @@ public static class PieceTeams
         if (Active)
             return;
         Active = true;
-        harmony.PatchAll(typeof(PieceSetCreatorPatch));
+        var guard = DrakesServerTeamsPlugin.Guard;
+        if (guard != null)
+        {
+            guard.PatchClass(typeof(PieceSetCreatorPatch));
+            guard.Arm();
+        }
+        else
+            harmony.PatchAll(typeof(PieceSetCreatorPatch));
         _log.LogInfo("Piece teams on (requested by another mod).");
     }
 
@@ -286,16 +293,23 @@ static class PieceSetCreatorPatch
 {
     static void Postfix(Piece __instance)
     {
-        if (Player.m_localPlayer == null || __instance == null)
-            return;
-        var view = __instance.GetComponent<ZNetView>();
-        var zdo = view != null && view.IsValid() ? view.GetZDO() : null;
-        if (zdo == null || zdo.GetLong("creator".GetStableHashCode(), 0L) != Player.m_localPlayer.GetPlayerID())
-            return;
-        if (__instance.GetComponent<PrivateArea>() == null
-            && __instance.GetComponentInChildren<Container>(true) == null
-            && __instance.GetComponentInChildren<Door>(true) == null)
-            return;
-        TeamsNet.RequestStamp(zdo.m_uid);
+        try
+        {
+            if (Player.m_localPlayer == null || __instance == null)
+                return;
+            var view = __instance.GetComponent<ZNetView>();
+            var zdo = view != null && view.IsValid() ? view.GetZDO() : null;
+            if (zdo == null || zdo.GetLong("creator".GetStableHashCode(), 0L) != Player.m_localPlayer.GetPlayerID())
+                return;
+            if (__instance.GetComponent<PrivateArea>() == null
+                && __instance.GetComponentInChildren<Container>(true) == null
+                && __instance.GetComponentInChildren<Door>(true) == null)
+                return;
+            TeamsNet.RequestStamp(zdo.m_uid);
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("PieceSetCreatorPatch.Postfix", __guardEx);
+        }
     }
 }

@@ -168,8 +168,15 @@ static class PanelTakeInputPatch
 {
     static void Postfix(ref bool __result)
     {
-        if (PanelInput.Blocking)
-            __result = false;
+        try
+        {
+            if (PanelInput.Blocking)
+                __result = false;
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("PanelTakeInputPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -183,8 +190,15 @@ static class PanelControllerTakeInputPatch
 
     static void Postfix(ref bool __result)
     {
-        if (PanelInput.Blocking)
-            __result = false;
+        try
+        {
+            if (PanelInput.Blocking)
+                __result = false;
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("PanelControllerTakeInputPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -197,10 +211,17 @@ static class PanelMouseCapturePatch
 
     static void Postfix()
     {
-        if (!PanelInput.Blocking)
-            return;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        try
+        {
+            if (!PanelInput.Blocking)
+                return;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("PanelMouseCapturePatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -214,8 +235,15 @@ static class PanelScrollPatch
 
     static void Postfix(ref float __result)
     {
-        if (PanelInput.Blocking)
-            __result = 0f;
+        try
+        {
+            if (PanelInput.Blocking)
+                __result = 0f;
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("PanelScrollPatch.Postfix", __guardEx);
+        }
     }
 }
 

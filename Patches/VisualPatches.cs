@@ -10,8 +10,15 @@ static class PlayerGlowPatch
 {
     static void Postfix(Player __instance)
     {
-        if (!Application.isBatchMode && __instance.GetComponent<TeamGlow>() == null)
-            __instance.gameObject.AddComponent<TeamGlow>();
+        try
+        {
+            if (!Application.isBatchMode && __instance.GetComponent<TeamGlow>() == null)
+                __instance.gameObject.AddComponent<TeamGlow>();
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("PlayerGlowPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -26,11 +33,18 @@ static class NameplatePatch
 
     static void Postfix(EnemyHud __instance)
     {
-        GameFields.EachPlate(__instance, (character, text) =>
+        try
         {
-            if (character is Player player)
-                Apply(text, player);
-        });
+            GameFields.EachPlate(__instance, (character, text) =>
+            {
+                if (character is Player player)
+                    Apply(text, player);
+            });
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("NameplatePatch.Postfix", __guardEx);
+        }
     }
 
     internal static string Apply(TMPro.TMP_Text name, Player player)
@@ -87,10 +101,17 @@ static class GraveSetupPatch
 {
     static void Postfix(TombStone __instance, long ownerUID)
     {
-        var view = GameFields.View(__instance);
-        if (view == null || !view.IsValid())
-            return;
-        view.GetZDO().Set(TeamGrave.GraveTeamKey, TeamsAPI.GetTeamId(ownerUID) ?? "");
+        try
+        {
+            var view = GameFields.View(__instance);
+            if (view == null || !view.IsValid())
+                return;
+            view.GetZDO().Set(TeamGrave.GraveTeamKey, TeamsAPI.GetTeamId(ownerUID) ?? "");
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("GraveSetupPatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -99,8 +120,15 @@ static class GraveAwakePatch
 {
     static void Postfix(TombStone __instance)
     {
-        if (!Application.isBatchMode && __instance.GetComponent<TeamGrave>() == null)
-            __instance.gameObject.AddComponent<TeamGrave>();
+        try
+        {
+            if (!Application.isBatchMode && __instance.GetComponent<TeamGrave>() == null)
+                __instance.gameObject.AddComponent<TeamGrave>();
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("GraveAwakePatch.Postfix", __guardEx);
+        }
     }
 }
 
@@ -110,10 +138,17 @@ static class GraveHoverPatch
 {
     static void Postfix(TombStone __instance, ref string __result)
     {
-        if (!TeamsConfig.ShowGraveMarker)
-            return;
-        var team = TeamsAPI.GetTeam(TeamGrave.ReadTeam(__instance));
-        if (team != null)
-            __result += $"\n<color={team.Color}>{team.DisplayName}</color>";
+        try
+        {
+            if (!TeamsConfig.ShowGraveMarker)
+                return;
+            var team = TeamsAPI.GetTeam(TeamGrave.ReadTeam(__instance));
+            if (team != null)
+                __result += $"\n<color={team.Color}>{team.DisplayName}</color>";
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("GraveHoverPatch.Postfix", __guardEx);
+        }
     }
 }

@@ -93,6 +93,7 @@
     <Reference Include="System.Xml.Linq" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Defense\ModGuard.cs" />
     <Compile Include="Api\TeamsAPI.cs" />
     <Compile Include="Commands\TeamsCommand.cs" />
     <Compile Include="Config\TeamsConfig.cs" />

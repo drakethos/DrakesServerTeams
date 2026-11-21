@@ -71,7 +71,17 @@ static class DeathLoot
 [HarmonyPatch(typeof(Player), "CreateTombStone")]
 static class CreateTombStonePatch
 {
-    static void Prefix(Player __instance) => DeathLoot.Begin(__instance);
+    static void Prefix(Player __instance)
+    {
+        try
+        {
+            DeathLoot.Begin(__instance);
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("CreateTombStonePatch.Prefix", __guardEx);
+        }
+    }
 
     static Exception? Finalizer(Exception? __exception)
     {
@@ -92,40 +102,48 @@ static class MoveToGravePatch
 
     static void Prefix(Inventory original, out object? __state)
     {
-        __state = null;
-        var player = DeathLoot.Active;
-        var rules = DeathLoot.ActiveRules;
-        if (player == null || rules == null || player.GetInventory() != original)
-            return;
-
-        var state = new State { Source = original };
-        var drops = 0;
-        var graves = 0;
-        var at = player.transform.position + Vector3.up * 0.6f;
-        foreach (var d in TeamLoot.Plan(new List<ItemDrop.ItemData>(original.GetAllItems()), rules, DeathLoot.WornAtDeath))
+        try
         {
-            switch (d.Fate)
+            __state = null;
+            var player = DeathLoot.Active;
+            var rules = DeathLoot.ActiveRules;
+            if (player == null || rules == null || player.GetInventory() != original)
+                return;
+
+            var state = new State { Source = original };
+            var drops = 0;
+            var graves = 0;
+            var at = player.transform.position + Vector3.up * 0.6f;
+            foreach (var d in TeamLoot.Plan(new List<ItemDrop.ItemData>(original.GetAllItems()), rules, DeathLoot.WornAtDeath))
             {
-                case LootFate.Keep:
-                    state.Kept.Add(d.Item);
-                    state.WasEquipped.Add(d.Item.m_equipped || DeathLoot.WornAtDeath.Contains(d.Item));
-                    original.RemoveItem(d.Item);
-                    break;
-                case LootFate.Drop:
-                    var jitter = UnityEngine.Random.insideUnitCircle * 0.8f;
-                    ItemDrop.DropItem(d.Item, d.DropAmount, at + new Vector3(jitter.x, 0f, jitter.y), Quaternion.identity);
-                    original.RemoveItem(d.Item, d.DropAmount);
-                    drops++;
-                    if (d.DropAmount < d.Item.m_stack)
-                        graves++; // the remainder of the stack goes to the grave
-                    break;
-                default:
-                    graves++;
-                    break;
+                switch (d.Fate)
+                {
+                    case LootFate.Keep:
+                        state.Kept.Add(d.Item);
+                        state.WasEquipped.Add(d.Item.m_equipped || DeathLoot.WornAtDeath.Contains(d.Item));
+                        original.RemoveItem(d.Item);
+                        break;
+                    case LootFate.Drop:
+                        var jitter = UnityEngine.Random.insideUnitCircle * 0.8f;
+                        ItemDrop.DropItem(d.Item, d.DropAmount, at + new Vector3(jitter.x, 0f, jitter.y), Quaternion.identity);
+                        original.RemoveItem(d.Item, d.DropAmount);
+                        drops++;
+                        if (d.DropAmount < d.Item.m_stack)
+                            graves++; // the remainder of the stack goes to the grave
+                        break;
+                    default:
+                        graves++;
+                        break;
+                }
             }
+            DeathLoot.LastOutcome = $"keep={state.Kept.Count} drop={drops} grave={graves}";
+            __state = state;
         }
-        DeathLoot.LastOutcome = $"keep={state.Kept.Count} drop={drops} grave={graves}";
-        __state = state;
+        catch (System.Exception __guardEx)
+        {
+            __state = default!;
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("State.Prefix", __guardEx);
+        }
     }
 
     // Always runs, so kept items come back even if the game's own code threw.

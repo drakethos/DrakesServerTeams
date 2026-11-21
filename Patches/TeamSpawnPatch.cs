@@ -13,15 +13,22 @@ static class TeamSpawnPatch
 {
     static void Postfix(ref Vector3 point, ref bool usedLogoutPoint, ref bool __result)
     {
-        if (usedLogoutPoint)
-            return;
-        var player = Game.instance?.GetPlayerProfile();
-        if (player == null || player.HaveCustomSpawnPoint())
-            return;
-        var spawn = TeamsAPI.GetSpawnPoint(player.GetPlayerID());
-        if (spawn == null)
-            return;
-        point = spawn.Value;
-        __result = true;
+        try
+        {
+            if (usedLogoutPoint)
+                return;
+            var player = Game.instance?.GetPlayerProfile();
+            if (player == null || player.HaveCustomSpawnPoint())
+                return;
+            var spawn = TeamsAPI.GetSpawnPoint(player.GetPlayerID());
+            if (spawn == null)
+                return;
+            point = spawn.Value;
+            __result = true;
+        }
+        catch (System.Exception __guardEx)
+        {
+            global::DrakesServerTeams.Defense.ModGuard.PatchFailed("TeamSpawnPatch.Postfix", __guardEx);
+        }
     }
 }

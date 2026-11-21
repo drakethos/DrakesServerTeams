@@ -27,6 +27,9 @@ public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
     float _nextGuard;
     float _nextIdentity;
 
+    /// <summary>This plugin's error guard (set in Awake).</summary>
+    internal static Defense.ModGuard? Guard { get; private set; }
+
     internal static void EnablePieceTeams() => PieceTeams.Activate(_harmony);
 
     void Awake()
@@ -38,24 +41,28 @@ public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
         TeamsNet.Init(this, Logger);
         CommandManager.Instance.AddConsoleCommand(new TeamsCommand());
 
-        _harmony.PatchAll(typeof(PlayerSpawnPatch));
-        _harmony.PatchAll(typeof(TeamSpawnPatch));
+        // Defensive host: patch classes are applied one by one, runtime errors are attributed to the mod that
+        // threw them, and BepInEx/DrakeMods-compat-report.txt lists which other mods touch the same methods.
+        Guard = Defense.ModGuard.Create(ModName, GUID, Version, typeof(DrakesServerTeamsPlugin).Assembly, _harmony, Logger);
+        Guard.PatchClass(typeof(PlayerSpawnPatch));
+        Guard.PatchClass(typeof(TeamSpawnPatch));
         foreach (var t in new[] { typeof(PlayerGlowPatch), typeof(NameplatePatch), typeof(GraveSetupPatch), typeof(GraveAwakePatch), typeof(GraveHoverPatch), typeof(CreateTombStonePatch), typeof(MoveToGravePatch),
             typeof(WardEnabledPatch), typeof(WardPermittedPatch), typeof(WardLocalAccessPatch), typeof(WardInteractPatch), typeof(WardHoverPatch),
             typeof(WardBuildContextPatch), typeof(WardDoorContextPatch), typeof(WardChestContextPatch), typeof(WardPlacePatch) })
-            _harmony.PatchAll(t);
+            Guard.PatchClass(t);
 
         gameObject.AddComponent<AdminPanel>();
         gameObject.AddComponent<TeamPicker>();
-        _harmony.PatchAll(typeof(PanelTakeInputPatch));
-        _harmony.PatchAll(typeof(PanelControllerTakeInputPatch));
-        _harmony.PatchAll(typeof(PanelScrollPatch));
-        _harmony.PatchAll(typeof(PanelMouseCapturePatch));
-        TestLabBridge.TryRegister();
-        LibsBridge.TryRegister();
+        Guard.PatchClass(typeof(PanelTakeInputPatch));
+        Guard.PatchClass(typeof(PanelControllerTakeInputPatch));
+        Guard.PatchClass(typeof(PanelScrollPatch));
+        Guard.PatchClass(typeof(PanelMouseCapturePatch));
+        Guard.Try("TestLab bridge", TestLabBridge.TryRegister);
+        Guard.Try("DrakeModsLibs bridge", LibsBridge.TryRegister);
 
         // The Team Ward needs the server-signed team on pieces.
         EnablePieceTeams();
+        Guard.Arm();
 
         Logger.LogInfo($"{ModName} {Version} loaded.");
     }
