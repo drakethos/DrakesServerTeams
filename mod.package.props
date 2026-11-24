@@ -11,6 +11,8 @@
     <ModInfoClass>DrakesServerTeamsPlugin</ModInfoClass>
     <Description>EARLY PREVIEW (beta). Server-wide teams for Valheim: team colors, icons, glow and graves, per-team spawn points, an admin panel, and a Team Ward. Back up your world and characters.</Description>
     <WebsiteUrl>https://github.com/drakethos/DrakesServerTeams</WebsiteUrl>
+    <!-- DrakeModsLibs is compiled into this mod's DLL (DrakeModsLibs/Embed); players don't install DrakeModsLibs. -->
+    <EmbedDrakeModsLibs>true</EmbedDrakeModsLibs>
   </PropertyGroup>
   <ItemGroup>
     <ThunderstoreDependency Include="denikson-BepInExPack_Valheim-5.4.2351" />

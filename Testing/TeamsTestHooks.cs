@@ -894,16 +894,10 @@ internal static class TeamsTestHooks
     static string LibsClaim(GameObject? ward)
     {
         if (!LibsBridge.Registered)
-            return "not registered (no Libs, or an old one)";
-        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (asm.GetName().Name != "DrakeModsLibs")
-                continue;
-            var m = asm.GetType("DrakeModsLibs.API.PieceInteractionClaims")?.GetMethod("ClaimedBy", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            var piece = AreaOf(ward).GetComponent<Piece>();
-            return (string?)m?.Invoke(null, new object?[] { piece }) ?? "not claimed";
-        }
-        return "no Libs";
+            return "not registered";
+        // Libs is compiled into this mod; its claims list is shared with every other Drake mod.
+        var piece = AreaOf(ward).GetComponent<Piece>();
+        return DrakeModsLibs.API.PieceInteractionClaims.ClaimedBy(piece) ?? "not claimed";
     }
 
     /// <summary>Is RenameIt's piece rename window open right now? ("yes", "no", or "RenameIt not loaded")</summary>

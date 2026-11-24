@@ -4,6 +4,15 @@
     <DrakeModBuildRoot Condition="'$(DrakeModBuildRoot)' == '' and Exists('$(MSBuildThisFileDirectory)build\DrakeMod.Build.targets')">$(MSBuildThisFileDirectory)build\</DrakeModBuildRoot>
   </PropertyGroup>
   <Import Project="$(DrakeModBuildRoot)DrakeMod.Build.targets" Condition="'$(DrakeModBuildRoot)' != ''" />
+  <!-- DrakeModsLibs is compiled into this mod (EmbedDrakeModsLibs in mod.package.props); no separate Libs mod. -->
+  <PropertyGroup>
+    <DrakeModsLibsEmbedTargets Condition="'$(DrakeModsLibsEmbedTargets)' == '' and Exists('$(MSBuildThisFileDirectory)..\DrakeModsLibs\Embed\DrakeModsLibs.Embed.targets')">$(MSBuildThisFileDirectory)..\DrakeModsLibs\Embed\DrakeModsLibs.Embed.targets</DrakeModsLibsEmbedTargets>
+    <DrakeModsLibsEmbedTargets Condition="'$(DrakeModsLibsEmbedTargets)' == '' and Exists('$(MSBuildThisFileDirectory)..\DrakesWorkshop\DrakeModsLibs\Embed\DrakeModsLibs.Embed.targets')">$(MSBuildThisFileDirectory)..\DrakesWorkshop\DrakeModsLibs\Embed\DrakeModsLibs.Embed.targets</DrakeModsLibsEmbedTargets>
+  </PropertyGroup>
+  <Import Project="$(DrakeModsLibsEmbedTargets)" Condition="'$(EmbedDrakeModsLibs)' == 'true' and '$(DrakeModsLibsEmbedTargets)' != ''" />
+  <Target Name="_RequireDrakeModsLibsEmbedTargets" BeforeTargets="CoreCompile" Condition="'$(EmbedDrakeModsLibs)' == 'true' and '$(DrakeModsLibsEmbedTargets)' == ''">
+    <Error Text="EmbedDrakeModsLibs is on but DrakeModsLibs\Embed\DrakeModsLibs.Embed.targets was not found (clone DrakeModsLibs beside this mod, or set DrakeModsLibsEmbedTargets)." />
+  </Target>
   <!-- CI sets CI_SKIP_POST_BUILD; per-project PackageMod targets should honor it (do not redefine PackageMod here). -->
   <PropertyGroup Condition="'$(CI_SKIP_POST_BUILD)' != ''">
     <SkipPackageMod>true</SkipPackageMod>

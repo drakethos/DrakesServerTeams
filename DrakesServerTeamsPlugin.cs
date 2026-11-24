@@ -11,6 +11,7 @@ namespace DrakesServerTeams;
 [BepInPlugin(GUID, ModName, Version)]
 [BepInDependency(Main.ModGuid)]
 [BepInDependency("com.drakemods.testlab", BepInDependency.DependencyFlags.SoftDependency)]
+// DrakeModsLibs is compiled into this mod. Soft: loads the Libs settings plugin (and an old standalone Libs) first.
 [BepInDependency("com.drakemods.libs", BepInDependency.DependencyFlags.SoftDependency)]
 [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
 public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
@@ -31,6 +32,7 @@ public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
 
     void Awake()
     {
+        DrakeModsLibs.DrakeLibs.Attach(this);
         Instance = this;
         TeamsConfig.Bind(Config);
         PieceTeams.Init(Logger);
