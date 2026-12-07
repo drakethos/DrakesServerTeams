@@ -1,6 +1,7 @@
 # DrakesServerTeams
 
 ## Unreleased
+- **Quieter compatibility report.** `BepInEx/DrakeMods-compat-report.txt` is written only when something actually goes wrong, no longer marks shared methods as `[RISK]`, and no longer wipes itself on Linux.
 
 - **Defensive against other mods (ModGuard).** Each Harmony patch class is applied on its own: one that cannot be applied (game update, another mod's transpiler) is skipped and named in the log, and the rest of the mod still loads. Errors on methods ServerTeams patches are logged as `[Error origin: <mod>]` with the mod whose code threw, once per distinct error; every patch catches its own failures (a prefix falls back to the game method). `BepInEx/DrakeMods-compat-report.txt` lists loaded plugins and shared methods. The guard is built into this DLL.
 
