@@ -1,5 +1,6 @@
 <Project>
-  <!-- No DrakeModsLibs dependency yet; a Libs adapter (LockSmith/RenameIt) would add it as a soft dependency. -->
+  <!-- No DrakeModsLibs dependency. The DrakeMods UI toolkit is grafted in from DrakeModsLibs' UI module at build time
+       (DrakeLibsModules); the Team Ward's Shift+Use claim goes into the shared store without Libs (UI/LibsBridge.cs). -->
   <PropertyGroup>
     <ThunderstoreName>DrakesServerTeams</ThunderstoreName>
     <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
@@ -10,6 +11,7 @@
     <BepInGuid>com.drakemods.serverteams</BepInGuid>
     <ModInfoClass>DrakesServerTeamsPlugin</ModInfoClass>
     <Description>EARLY PREVIEW (beta). Server-wide teams for Valheim: team colors, icons, glow and graves, per-team spawn points, an admin panel, and a Team Ward. Back up your world and characters.</Description>
+    <DrakeLibsModules>UI</DrakeLibsModules>
     <WebsiteUrl>https://github.com/drakethos/DrakesServerTeams</WebsiteUrl>
   </PropertyGroup>
   <ItemGroup>

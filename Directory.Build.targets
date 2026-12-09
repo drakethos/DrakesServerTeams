@@ -8,4 +8,12 @@
   <PropertyGroup Condition="'$(CI_SKIP_POST_BUILD)' != ''">
     <SkipPackageMod>true</SkipPackageMod>
   </PropertyGroup>
+  <!-- DrakeModsLibs modules grafted into this DLL (DrakeLibsModules in mod.package.props): same source as the Libs package. -->
+  <PropertyGroup>
+    <DrakeModsLibsGraftTargets Condition="'$(DrakeModsLibsGraftTargets)' == '' and Exists('$(MSBuildThisFileDirectory)..\DrakesWorkshop\DrakeModsLibs\Modules\DrakeModsLibs.Graft.targets')">$(MSBuildThisFileDirectory)..\DrakesWorkshop\DrakeModsLibs\Modules\DrakeModsLibs.Graft.targets</DrakeModsLibsGraftTargets>
+  </PropertyGroup>
+  <Import Project="$(DrakeModsLibsGraftTargets)" Condition="'$(DrakeLibsModules)' != '' and '$(DrakeModsLibsGraftTargets)' != ''" />
+  <Target Name="_RequireDrakeModsLibsGraft" BeforeTargets="CoreCompile" Condition="'$(DrakeLibsModules)' != '' and '$(DrakeModsLibsGraftTargets)' == ''">
+    <Error Text="DrakeLibsModules is set but DrakeModsLibs\Modules\DrakeModsLibs.Graft.targets was not found (clone DrakeModsLibs, or set DrakeModsLibsGraftTargets)." />
+  </Target>
 </Project>
