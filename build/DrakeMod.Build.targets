@@ -1,4 +1,11 @@
 <Project>
+  <!-- Cross-platform build helpers (python replaces the old PowerShell scripts) -->
+  <PropertyGroup>
+    <DrakePython Condition="'$(DrakePython)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">python</DrakePython>
+    <DrakePython Condition="'$(DrakePython)' == ''">python3</DrakePython>
+    <DrakeBuildPy Condition="'$(DrakeBuildPy)' == '' and Exists('$(MSBuildThisFileDirectory)scripts/drakebuild.py')">$(MSBuildThisFileDirectory)scripts/drakebuild.py</DrakeBuildPy>
+    <DrakeBuildPy Condition="'$(DrakeBuildPy)' == '' and Exists('$(MSBuildProjectDirectory)/../DrakesWorkshop/build/scripts/drakebuild.py')">$(MSBuildProjectDirectory)/../DrakesWorkshop/build/scripts/drakebuild.py</DrakeBuildPy>
+  </PropertyGroup>
   <!-- Do not add a custom MSBuild-refs target here: during Rebuild Solution each consumer would
        invoke a parallel Libs build and VS locks bin\Debug\DrakeModsLibs.dll. ProjectReference
        dependency order is enough for solution and single-.csproj builds. -->
@@ -50,7 +57,7 @@
       <CiValheimRoot>$(IntermediateOutputPath)ci_valheim</CiValheimRoot>
       <CiPublicized>$(CiValheimRoot)\valheim_Data\Managed\publicized_assemblies</CiPublicized>
     </PropertyGroup>
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(StageCiValheimRefsScript)&quot; -ProjectDir &quot;$(MSBuildProjectDirectory)&quot; -OutRoot &quot;$(CiValheimRoot)&quot;" />
+    <Exec Command="$(DrakePython) &quot;$(DrakeBuildPy)&quot; stage-ci-refs -ProjectDir &quot;$(MSBuildProjectDirectory)&quot; -OutRoot &quot;$(CiValheimRoot)&quot;" />
     <Warning Condition="!Exists('$(CiPublicized)\assembly_valheim_publicized.dll')"
              Text="Pfhoenix CI refs were not staged. Build is using live Valheim publicized assemblies (not Thunderstore-equivalent)." />
     <PropertyGroup Condition="Exists('$(CiPublicized)\assembly_valheim_publicized.dll')">
@@ -110,7 +117,7 @@
            Text="ServerSync.dll was deployed to $(GaleModDeployPath). Only DrakeModsLibs may ship ServerSync." />
     <Error Condition="'$(VerifyNoServerSyncScript)' == '' or !Exists('$(VerifyNoServerSyncScript)')"
            Text="Verify-NoServerSyncInModDll.ps1 not found. Run scripts\Sync-ModBuild.ps1 or ensure build\scripts\ exists." />
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(VerifyNoServerSyncScript)&quot; -DllPath &quot;$(TargetPath)&quot;"
+    <Exec Command="$(DrakePython) &quot;$(DrakeBuildPy)&quot; verify-serversync -DllPath &quot;$(TargetPath)&quot;"
           Condition="'$(VerifyNoServerSyncScript)' != '' and Exists('$(VerifyNoServerSyncScript)')"
           IgnoreExitCode="false" />
   </Target>
@@ -185,7 +192,7 @@
       <_R2ThunderstoreDeps>@(ThunderstoreDependency, ';')</_R2ThunderstoreDeps>
     </PropertyGroup>
     <WriteLinesToFile File="$(_R2ModDescFile)" Lines="$(Description)" Overwrite="true" />
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(R2ModProfileModScript)&quot; -ModsYmlPath &quot;$(R2ModsYmlPath)&quot; -AuthorName &quot;$(ThunderstoreAuthor)&quot; -PackageName &quot;$(ThunderstoreName)&quot; -DisplayName &quot;$(BepInPluginName)&quot; -Version &quot;$(Version)&quot; -DescriptionFile &quot;$(_R2ModDescFile)&quot; -WebsiteUrl &quot;$(WebsiteUrl)&quot; -Dependencies &quot;$(_R2ThunderstoreDeps)&quot;"
+    <Exec Command="$(DrakePython) &quot;$(DrakeBuildPy)&quot; update-r2-mod -ModsYmlPath &quot;$(R2ModsYmlPath)&quot; -AuthorName &quot;$(ThunderstoreAuthor)&quot; -PackageName &quot;$(ThunderstoreName)&quot; -DisplayName &quot;$(BepInPluginName)&quot; -Version &quot;$(Version)&quot; -DescriptionFile &quot;$(_R2ModDescFile)&quot; -WebsiteUrl &quot;$(WebsiteUrl)&quot; -Dependencies &quot;$(_R2ThunderstoreDeps)&quot;"
           IgnoreExitCode="false" />
     <Message Importance="high" Text="Synced mods.yml: $(ThunderstoreAuthor)-$(ThunderstoreName) ($(Version))" />
   </Target>
@@ -195,9 +202,9 @@
           AfterTargets="PackageMod"
           DependsOnTargets="ResolveThunderstorePaths"
           Condition="'$(DeployViaThunderstoreZip)' == 'true' and '$(SkipPackageMod)' != 'true' and '$(CI_SKIP_POST_BUILD)' == '' and '$(InstallThunderstoreZipScript)' != '' and Exists('$(InstallThunderstoreZipScript)') and Exists('$(ZipOutput)')">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(InstallThunderstoreZipScript)&quot; -ZipPath &quot;$(ZipOutput)&quot; -DestDir &quot;$(R2ModDeployPath)&quot;"
+    <Exec Command="$(DrakePython) &quot;$(DrakeBuildPy)&quot; install-zip -ZipPath &quot;$(ZipOutput)&quot; -DestDir &quot;$(R2ModDeployPath)&quot;"
           Condition="'$(R2ModDeployPath)' != ''" />
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(InstallThunderstoreZipScript)&quot; -ZipPath &quot;$(ZipOutput)&quot; -DestDir &quot;$(GaleModDeployPath)&quot;"
+    <Exec Command="$(DrakePython) &quot;$(DrakeBuildPy)&quot; install-zip -ZipPath &quot;$(ZipOutput)&quot; -DestDir &quot;$(GaleModDeployPath)&quot;"
           Condition="'$(GaleModDeployPath)' != ''" />
     <Message Importance="high" Text="Deployed Thunderstore zip $(ZipOutput) -&gt; profile plugin folders" />
   </Target>
@@ -222,7 +229,7 @@
       <_TestLabGaleRoot Condition="'$(GaleModPath)' != '' and '$(ProfileName)' != ''">$(GaleModPath)\$(ProfileName)</_TestLabGaleRoot>
       <_TestLabR2Root Condition="'$(R2ModPath)' != '' and '$(ProfileName)' != ''">$(R2ModPath)\$(ProfileName)</_TestLabR2Root>
     </PropertyGroup>
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)scripts\Deploy-TestLabSuites.ps1&quot; -ProjectDir &quot;$(MSBuildProjectDirectory)&quot; -ProfileRoots &quot;$(_TestLabGaleRoot);$(_TestLabR2Root)&quot;" />
+    <Exec Command="$(DrakePython) &quot;$(DrakeBuildPy)&quot; deploy-suites -ProjectDir &quot;$(MSBuildProjectDirectory)&quot; -ProfileRoots &quot;$(_TestLabGaleRoot);$(_TestLabR2Root)&quot;" />
   </Target>
 
 </Project>
