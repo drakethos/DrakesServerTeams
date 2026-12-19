@@ -1,5 +1,5 @@
 <Project>
-  <!-- No DrakeModsLibs dependency yet; a Libs adapter (LockSmith/RenameIt) would add it as a soft dependency. -->
+  <!-- Needs DrakeModsLibs: the admin window and team picker use its shared window (UkWindow). -->
   <PropertyGroup>
     <ThunderstoreName>DrakesServerTeams</ThunderstoreName>
     <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
