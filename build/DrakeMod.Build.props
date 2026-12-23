@@ -13,6 +13,7 @@
     <R2ModProfileModScript Condition="'$(R2ModProfileModScript)' == '' and Exists('$(MSBuildThisFileDirectory)scripts\Update-R2ModProfileMod.ps1')">$(MSBuildThisFileDirectory)scripts\Update-R2ModProfileMod.ps1</R2ModProfileModScript>
     <R2ModProfileModScript Condition="'$(R2ModProfileModScript)' == '' and Exists('$(MSBuildThisFileDirectory)..\scripts\Update-R2ModProfileMod.ps1')">$(MSBuildThisFileDirectory)..\scripts\Update-R2ModProfileMod.ps1</R2ModProfileModScript>
     <DeployAfterTargets Condition="'$(DeployAfterTargets)' == ''">Build</DeployAfterTargets>
+    <ThunderstoreBasePath Condition="'$(ThunderstoreBasePath)' == '' and !$([MSBuild]::IsOSPlatform('Windows'))">$(HOME)/Modding/Thunderstore</ThunderstoreBasePath>
     <ThunderstoreBasePath Condition="'$(ThunderstoreBasePath)' == ''">C:\Modding\Thunderstore</ThunderstoreBasePath>
     <!-- ThunderstoreFolder/ZipOutput resolved in ResolveThunderstorePaths (after mod.package.props Version is known). -->
     <ModInfoGeneratedFile>$(MSBuildProjectDirectory)\obj\$(Configuration)\ModInfo.g.cs</ModInfoGeneratedFile>
@@ -25,7 +26,7 @@
     <!-- Local builds compile against Pfhoenix stubs (same as GitHub Actions) so store-only type drift fails here first. Set UseCiValheimRefs=false to use live publicized assemblies. -->
     <UseCiValheimRefs Condition="'$(UseCiValheimRefs)' == '' and '$(CI_SKIP_POST_BUILD)' == ''">true</UseCiValheimRefs>
     <!-- Deploy profile plugins by extracting the Thunderstore zip (not a piecemeal copy). -->
-    <DeployViaThunderstoreZip Condition="'$(DeployViaThunderstoreZip)' == ''">true</DeployViaThunderstoreZip>
+    <DeployViaThunderstoreZip Condition="'$(DeployViaThunderstoreZip)' == ''">false</DeployViaThunderstoreZip>
   </PropertyGroup>
   <!-- Consumer mods reference Libs at runtime; do not copy Libs or ServerSync into bin or profile output. -->
   <ItemDefinitionGroup Condition="'$(EmbedServerSync)' != 'true'">

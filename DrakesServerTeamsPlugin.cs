@@ -35,6 +35,7 @@ public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
         TeamsConfig.Bind(Config);
         PieceTeams.Init(Logger);
         TeamWard.Register();
+        TeamBanners.Register();
         TeamsNet.Init(this, Logger);
         CommandManager.Instance.AddConsoleCommand(new TeamsCommand());
 

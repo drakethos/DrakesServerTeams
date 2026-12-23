@@ -1,6 +1,5 @@
 <Project>
-  <!-- No DrakeModsLibs dependency. The DrakeMods UI toolkit is grafted in from DrakeModsLibs' UI module at build time
-       (DrakeLibsModules); the Team Ward's Shift+Use claim goes into the shared store without Libs (UI/LibsBridge.cs). -->
+  <!-- Needs DrakeModsLibs: the admin window and team picker use its shared window (UkWindow). -->
   <PropertyGroup>
     <ThunderstoreName>DrakesServerTeams</ThunderstoreName>
     <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
