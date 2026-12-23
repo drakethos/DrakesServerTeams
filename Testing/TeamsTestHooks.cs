@@ -777,7 +777,7 @@ internal static class TeamsTestHooks
     [TestHook("teams.wardLook")]
     static string WardLook(GameObject? ward) => AreaOf(ward).GetComponent<TeamWardVisual>()?.Describe() ?? "no visual";
 
-    /// <summary>The ward's Blender model as built: "model|shards 4|halos 6|runes 12" (or "no model").</summary>
+    /// <summary>The ward's Blender model as built: "model|tier 1|posts 4|halos 0|runes 12" (or "no model").</summary>
     [TestHook("teams.wardModel")]
     static string WardModel(GameObject? ward)
     {
@@ -792,10 +792,10 @@ internal static class TeamsTestHooks
                     n++;
             return n;
         }
-        return $"model|shards {Count("shard_")}|halos {Count("halo_")}|runes {Count("rune_")}";
+        return $"model|tier {area.GetComponent<TeamWardVisual>()!.Tier}|posts {Count("stone_post")}|halos {Count("halo_")}|runes {Count("rune_")}";
     }
 
-    /// <summary>The ward's animated state: "on|open 1.00|halos 6|captured 0/12|capture 0.00". Waits are the caller's job (it animates).</summary>
+    /// <summary>The ward's animated state: "on|open 1.00|tier 1|plugs 0/6|captured 0/12|capture 0.00". Waits are the caller's job (it animates).</summary>
     [TestHook("teams.wardState")]
     static string WardState(GameObject? ward) => AreaOf(ward).GetComponent<TeamWardVisual>()?.State() ?? "no visual";
 
@@ -849,6 +849,10 @@ internal static class TeamsTestHooks
     [TestHook("teams.channelInfo")]
     static string ChannelInfo(GameObject? ward) => AreaOf(ward).GetComponent<TeamWardVisual>()?.DescribeChannels() ?? "no visual";
 
+    /// <summary>Diagnostics: the shader settings of one of the ward kit's materials.</summary>
+    [TestHook("teams.kitMaterial")]
+    static string KitMaterial(Dictionary<string, object?> args) => WardBases.DescribeMaterial(S(args, "slot"));
+
     /// <summary>Server side: set the ward's power / capture display directly (what the War extension would do). Returns what was set.</summary>
     [TestHook("teams.wardSet")]
     static string WardSet(GameObject? ward, Dictionary<string, object?> args)
@@ -856,9 +860,11 @@ internal static class TeamsTestHooks
         var area = AreaOf(ward);
         if (args.ContainsKey("power"))
             TeamWard.SetPower(area, B(args, "power", true));
+        if (args.ContainsKey("tier"))
+            TeamWard.SetTier(area, (int)F(args, "tier"));
         if (args.ContainsKey("capture"))
             TeamWard.SetCapture(area, F(args, "capture"), S(args, "captor"));
-        return $"power {(TeamWard.IsPowered(area) ? "on" : "off")}|capture {TeamWard.CaptureProgress(area):0.00}|captor {TeamWard.Captor(area) ?? "none"}";
+        return $"power {(TeamWard.IsPowered(area) ? "on" : "off")}|capture {TeamWard.CaptureProgress(area):0.00}|captor {TeamWard.Captor(area) ?? "none"}|tier {TeamWard.TierOf(area)}";
     }
 
     /// <summary>The carried banner: "item|carried <team>" (item known to the game, and held by the local player with its cloth painted for this team).</summary>

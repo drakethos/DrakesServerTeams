@@ -386,7 +386,7 @@ def carve(figure, body, lines, bvh):
 
 
 made, plugs_of, glows_of = {}, {}, {}
-for fn, name in ((wolf, "wolf"), (dragon, "dragon"), (stag, "stag")):
+for fn, name in ((stag, "stag"),)   # wolf and dragon now come from make_ward_kit.py:
     body = fn().finish()
     made[name] = body
     bpy.context.view_layer.update()

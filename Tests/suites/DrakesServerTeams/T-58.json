@@ -1,0 +1,287 @@
+{
+  "name": "T-58 ward bases: three tiers under any figure, and the upgrade",
+  "description": "",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "teams.setDeathRules",
+      "args": {
+        "enabled": false
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "green"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "red",
+        "title": "Red",
+        "color": "#C0392B"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "blue",
+        "title": "Blue",
+        "color": "#2980B9"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.clearSpawn",
+      "args": {
+        "team": "red"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.clearSpawn",
+      "args": {
+        "team": "blue"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.clearMembers"
+    },
+    {
+      "do": "setConfig",
+      "values": {
+        "1 Assignment/AssignmentMode": "AdminOnly",
+        "1 Assignment/PlayersCanSwitchTeams": "false",
+        "1 Assignment/MoveToSpawnOnFirstTeam": "false",
+        "7 Experimental/SpawnStonesExperimental": "false"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.setAdmin",
+      "args": {
+        "on": true
+      }
+    },
+    {
+      "do": "playAs",
+      "who": "Alice"
+    },
+    {
+      "do": "hook",
+      "name": "teams.assign",
+      "args": {
+        "team": "red"
+      },
+      "expect": "red",
+      "label": "Alice is on red"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "red",
+        "figure": "wolf"
+      },
+      "expect": "wolf",
+      "label": "red uses the wolf"
+    },
+    {
+      "do": "place",
+      "prefab": "TeamWard",
+      "dz": 6,
+      "as": "w"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.2
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardModel",
+      "args": {
+        "ward": "w"
+      },
+      "expect": "model|tier 1|posts 4|halos 0|runes 12",
+      "label": "a new ward has the first base"
+    },
+    {
+      "do": "hook",
+      "name": "teams.channelInfo",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "figure at 0.20",
+      "label": "the wolf stands on its top"
+    },
+    {
+      "do": "hook",
+      "name": "teams.adminCommand",
+      "args": {
+        "line": "ward tier 2"
+      },
+      "contains": "base: tier 2",
+      "label": "upgrade to tier 2 from the console"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.6
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardState",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "open 0.00|tier 2 rising|plugs 7/7",
+      "label": "the base is rising with its light out"
+    },
+    {
+      "do": "wait",
+      "seconds": 5.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardState",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "on|open 1.00|tier 2|plugs 0/",
+      "label": "it stands and the light is back"
+    },
+    {
+      "do": "hook",
+      "name": "teams.channelInfo",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "figure at 0.38",
+      "label": "the wolf went up with it"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "w",
+        "tier": 3
+      },
+      "contains": "tier 3",
+      "label": "and to tier 3"
+    },
+    {
+      "do": "wait",
+      "seconds": 7.0
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardModel",
+      "args": {
+        "ward": "w"
+      },
+      "expect": "model|tier 3|posts 4|halos 4|runes 12",
+      "label": "black marble: four tusks and four floating crystals"
+    },
+    {
+      "do": "hook",
+      "name": "teams.channelInfo",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "figure at 0.58",
+      "label": "the wolf is higher again"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "red",
+        "figure": "dragon"
+      },
+      "expect": "dragon",
+      "label": "swap the figure on the same base"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.2
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardFigure",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "dragon|figure_dragon:",
+      "label": "the dragon stands on it"
+    },
+    {
+      "do": "hook",
+      "name": "teams.channelInfo",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "figure at 0.58",
+      "label": "at the same height"
+    },
+    {
+      "do": "hook",
+      "name": "teams.adminCommand",
+      "args": {
+        "line": "ward tier 4"
+      },
+      "contains": "Use teams ward tier",
+      "label": "there is no tier 4"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "w",
+        "tier": 1
+      },
+      "contains": "tier 1",
+      "label": "and back down"
+    },
+    {
+      "do": "wait",
+      "seconds": 7.0
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardModel",
+      "args": {
+        "ward": "w"
+      },
+      "expect": "model|tier 1|posts 4|halos 0|runes 12",
+      "label": "only the first base is left"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "red",
+        "figure": "stone"
+      },
+      "expect": "stone",
+      "label": "tidy up"
+    },
+    {
+      "do": "playAs",
+      "who": "me"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesServerTeams"
+    },
+    {
+      "check": "noErrors",
+      "source": "Unity Log"
+    }
+  ]
+}

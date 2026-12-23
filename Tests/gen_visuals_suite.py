@@ -249,6 +249,34 @@ T('V-14', 'diagnostic: the light effects on a stone ward and a wolf ward', [
     H('lightInfo', contains='', label='stone ward', ward='ds'),
     H('lightInfo', contains='', label='wolf ward', ward='wf'),
 ])
+KIT = (('tide', 'wolf', 2, -5.5), ('ember', 'dragon', 3, 0.0), ('dusk', 'stone', 1, 5.5))
+T('V-15', 'the ward kit: old man, wolf and dragon on the three bases, on, off, by day and night, and an upgrade half way', [
+    *setup_teams(), H('setTime', time=DAY), H('setAdmin', on=True),
+    *to_clearing(),
+    {'do': 'playAs', 'who': 'Alice'},
+    {'do': 'teleport', 'dx': 30, 'dz': 30}, wait(1.0),
+    H('clearArea', contains='', label='cleared ground', radius=22), wait(0.5),
+    *[step for team, tag, tier, dx in KIT for step in (
+        H('setFigure', expect=tag, team=team, figure=tag),
+        H('assignTo', expect=team, player='Alice', team=team),
+        {'do': 'place', 'prefab': 'TeamWard', 'dz': 3.0, 'dx': dx, 'as': 'k_' + tag}, wait(0.8),
+        H('wardSet', contains=f'tier {tier}', ward='k_' + tag, tier=tier))],
+    wait(6.5),
+    *[H('kitMaterial', contains=slot, label=slot + ' as the game set it', slot=slot) for slot in ('metalwall', 'stone_mat', 'blackmarble', 'woodpole2')],
+    *[H('wardShot', contains='yaw', label=f'{tag} by day', ward='k_' + tag, file=f'kit-{tag}-day', back=4.2, height=2.2, yaw=yaw) for _, tag, _, _ in KIT for yaw in (160,)],
+    H('wardShot', contains='yaw', label='wolf from behind', ward='k_wolf', file='kit-wolf-back', back=4.2, height=2.2, yaw=0),
+    H('wardShot', contains='yaw', label='dragon from the side', ward='k_dragon', file='kit-dragon-side', back=4.6, height=2.4, yaw=230),
+    H('setTime', time=NIGHT), wait(1.5),
+    *[H('wardShot', contains='yaw', label=f'{tag} at night', ward='k_' + tag, file=f'kit-{tag}-night', back=4.2, height=2.2, yaw=160) for _, tag, _, _ in KIT],
+    H('setTime', time=DAY), H('wardSet', contains='power off', ward='k_wolf', power=False), H('wardSet', contains='power off', ward='k_dragon', power=False), wait(2.5),
+    *[H('wardShot', contains='yaw', label=f'{tag} off', ward='k_' + tag, file=f'kit-{tag}-off', back=4.2, height=2.2, yaw=160) for tag in ('wolf', 'dragon')],
+    H('wardSet', contains='power on', ward='k_wolf', power=True), wait(0.9),
+    H('wardShot', contains='yaw', label='the light coming up', ward='k_wolf', file='kit-wolf-opening', back=4.2, height=2.2, yaw=160),
+    H('wardSet', contains='tier 3', ward='k_wolf', tier=3), wait(2.6),
+    H('wardShot', contains='yaw', label='tier 3 rising', ward='k_wolf', file='kit-wolf-rising', back=4.6, height=2.4, yaw=160),
+    wait(4.0), H('wardSet', contains='capture 0.50', ward='k_wolf', capture=0.5, captor='ember'), wait(3.0),
+    H('wardShot', contains='yaw', label='half captured', ward='k_wolf', file='kit-wolf-capture', back=4.0, height=3.2, yaw=160),
+])
 suite = {
     'name': 'DrakesServerTeams-Visuals',
     'description': 'Screenshots of the team visuals with several players: name colors, faction icons (built-in and a custom PNG), glow and graves. '

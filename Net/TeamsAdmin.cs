@@ -9,7 +9,7 @@ public static class TeamsAdmin
     static readonly BepInEx.Logging.ManualLogSource DeathRulesLog = BepInEx.Logging.Logger.CreateLogSource("DrakesServerTeams.Rules");
 
     public const string Usage =
-        "teams panel | teams who | teams assign <player|me|all> <team> | teams forget <player|id:N> | teams setspawn <team> | teams clearspawn <team> | teams seticon <team> <shield|circle|diamond|star|cross> | teams ward [team <team|none> | build|chests|doors <on|off|inherit> | power <on|off> | capture <0-100|off> <team>] | teams offer <player|all> | teams spawnstones <team> <on|off> | teams setlogo <team> <spec> | teams clearlogo <team> | teams setcolor <team> <color> | teams setglow <team> <color|none> | teams deathrules [on|off]";
+        "teams panel | teams who | teams assign <player|me|all> <team> | teams forget <player|id:N> | teams setspawn <team> | teams clearspawn <team> | teams seticon <team> <shield|circle|diamond|star|cross> | teams ward [team <team|none> | build|chests|doors <on|off|inherit> | power <on|off> | tier <1-3> | capture <0-100|off> <team>] | teams offer <player|all> | teams spawnstones <team> <on|off> | teams setlogo <team> <spec> | teams clearlogo <team> | teams setcolor <team> <color> | teams setglow <team> <color|none> | teams deathrules [on|off]";
 
     public static string Run(string commandLine, string adminName, UnityEngine.Vector3? adminPosition = null)
     {
@@ -241,6 +241,10 @@ public static class TeamsAdmin
             TeamWard.SetPower(ward, on);
             return $"Team Ward is {(on ? "on" : "off")}.";
         }
+        if (args.Length >= 3 && args[1].Equals("tier", StringComparison.OrdinalIgnoreCase))
+            return int.TryParse(args[2], out var tier) && TeamWard.SetTier(ward, tier)
+                ? $"Team Ward base: tier {tier}."
+                : $"Use teams ward tier <1-{WardBases.MaxTier}>.";
         if (args.Length >= 3 && args[1].Equals("capture", StringComparison.OrdinalIgnoreCase))
         {
             // a display test for the rune ring: teams ward capture <0-100|off> [team]
@@ -263,7 +267,7 @@ public static class TeamsAdmin
             var v = zdo.GetInt(key, 0);
             return v == 1 ? "protected (this ward)" : v == 2 ? "open (this ward)" : global ? "protected (default)" : "open (default)";
         }
-        return $"Team Ward of {team?.DisplayName ?? "no team"}: build {Flag(TeamWard.BuildKey, TeamsConfig.WardProtectBuild)}, "
+        return $"Team Ward of {team?.DisplayName ?? "no team"}, tier {TeamWard.TierOf(ward)}: build {Flag(TeamWard.BuildKey, TeamsConfig.WardProtectBuild)}, "
                + $"chests {Flag(TeamWard.ChestKey, TeamsConfig.WardProtectChests)}, doors {Flag(TeamWard.DoorKey, TeamsConfig.WardProtectDoors)}.";
     }
 

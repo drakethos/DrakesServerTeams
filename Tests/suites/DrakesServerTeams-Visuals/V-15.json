@@ -1,0 +1,622 @@
+{
+  "name": "V-15 the ward kit: old man, wolf and dragon on the three bases, on, off, by day and night, and an upgrade half way",
+  "description": "",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "ember"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "tide"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "moss"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "dusk"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeGraves"
+    },
+    {
+      "do": "hook",
+      "name": "teams.deleteSampleIcon",
+      "args": {
+        "icon": "sample-banner"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.clearMembers"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setDeathRules",
+      "args": {
+        "enabled": false
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.writeSampleIcon",
+      "args": {
+        "icon": "sample-banner"
+      },
+      "expect": "sample-banner.png",
+      "label": "a custom icon file in the icons folder"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "ember",
+        "title": "Ember",
+        "color": "#E67E22",
+        "icon": "shield",
+        "glow": ""
+      },
+      "label": "team Ember: #E67E22, icon shield"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "tide",
+        "title": "Tide",
+        "color": "#2980B9",
+        "icon": "star",
+        "glow": ""
+      },
+      "label": "team Tide: #2980B9, icon star"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "moss",
+        "title": "Moss",
+        "color": "#27AE60",
+        "icon": "sample-banner",
+        "glow": ""
+      },
+      "label": "team Moss: #27AE60, icon sample-banner"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "dusk",
+        "title": "Dusk",
+        "color": "#8E44AD",
+        "icon": "diamond",
+        "glow": "#F1C40F"
+      },
+      "label": "team Dusk: #8E44AD, icon diamond"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setTime",
+      "args": {
+        "time": 0.5
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.setAdmin",
+      "args": {
+        "on": true
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.goClearing",
+      "contains": ""
+    },
+    {
+      "do": "wait",
+      "seconds": 2.5
+    },
+    {
+      "do": "playAs",
+      "who": "Alice"
+    },
+    {
+      "do": "teleport",
+      "dx": 30,
+      "dz": 30
+    },
+    {
+      "do": "wait",
+      "seconds": 1.0
+    },
+    {
+      "do": "hook",
+      "name": "teams.clearArea",
+      "args": {
+        "radius": 22
+      },
+      "contains": "",
+      "label": "cleared ground"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "tide",
+        "figure": "wolf"
+      },
+      "expect": "wolf"
+    },
+    {
+      "do": "hook",
+      "name": "teams.assignTo",
+      "args": {
+        "player": "Alice",
+        "team": "tide"
+      },
+      "expect": "tide"
+    },
+    {
+      "do": "place",
+      "prefab": "TeamWard",
+      "dz": 3.0,
+      "dx": -5.5,
+      "as": "k_wolf"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_wolf",
+        "tier": 2
+      },
+      "contains": "tier 2"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "dragon"
+      },
+      "expect": "dragon"
+    },
+    {
+      "do": "hook",
+      "name": "teams.assignTo",
+      "args": {
+        "player": "Alice",
+        "team": "ember"
+      },
+      "expect": "ember"
+    },
+    {
+      "do": "place",
+      "prefab": "TeamWard",
+      "dz": 3.0,
+      "dx": 0.0,
+      "as": "k_dragon"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_dragon",
+        "tier": 3
+      },
+      "contains": "tier 3"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "dusk",
+        "figure": "stone"
+      },
+      "expect": "stone"
+    },
+    {
+      "do": "hook",
+      "name": "teams.assignTo",
+      "args": {
+        "player": "Alice",
+        "team": "dusk"
+      },
+      "expect": "dusk"
+    },
+    {
+      "do": "place",
+      "prefab": "TeamWard",
+      "dz": 3.0,
+      "dx": 5.5,
+      "as": "k_stone"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_stone",
+        "tier": 1
+      },
+      "contains": "tier 1"
+    },
+    {
+      "do": "wait",
+      "seconds": 6.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.kitMaterial",
+      "args": {
+        "slot": "metalwall"
+      },
+      "contains": "metalwall",
+      "label": "metalwall as the game set it"
+    },
+    {
+      "do": "hook",
+      "name": "teams.kitMaterial",
+      "args": {
+        "slot": "stone_mat"
+      },
+      "contains": "stone_mat",
+      "label": "stone_mat as the game set it"
+    },
+    {
+      "do": "hook",
+      "name": "teams.kitMaterial",
+      "args": {
+        "slot": "blackmarble"
+      },
+      "contains": "blackmarble",
+      "label": "blackmarble as the game set it"
+    },
+    {
+      "do": "hook",
+      "name": "teams.kitMaterial",
+      "args": {
+        "slot": "woodpole2"
+      },
+      "contains": "woodpole2",
+      "label": "woodpole2 as the game set it"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_wolf",
+        "file": "kit-wolf-day",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "wolf by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_dragon",
+        "file": "kit-dragon-day",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "dragon by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_stone",
+        "file": "kit-stone-day",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "stone by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_wolf",
+        "file": "kit-wolf-back",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 0
+      },
+      "contains": "yaw",
+      "label": "wolf from behind"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_dragon",
+        "file": "kit-dragon-side",
+        "back": 4.6,
+        "height": 2.4,
+        "yaw": 230
+      },
+      "contains": "yaw",
+      "label": "dragon from the side"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setTime",
+      "args": {
+        "time": 0.12
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_wolf",
+        "file": "kit-wolf-night",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "wolf at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_dragon",
+        "file": "kit-dragon-night",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "dragon at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_stone",
+        "file": "kit-stone-night",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "stone at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setTime",
+      "args": {
+        "time": 0.5
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_wolf",
+        "power": false
+      },
+      "contains": "power off"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_dragon",
+        "power": false
+      },
+      "contains": "power off"
+    },
+    {
+      "do": "wait",
+      "seconds": 2.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_wolf",
+        "file": "kit-wolf-off",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "wolf off"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_dragon",
+        "file": "kit-dragon-off",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "dragon off"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_wolf",
+        "power": true
+      },
+      "contains": "power on"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.9
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_wolf",
+        "file": "kit-wolf-opening",
+        "back": 4.2,
+        "height": 2.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "the light coming up"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_wolf",
+        "tier": 3
+      },
+      "contains": "tier 3"
+    },
+    {
+      "do": "wait",
+      "seconds": 2.6
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_wolf",
+        "file": "kit-wolf-rising",
+        "back": 4.6,
+        "height": 2.4,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "tier 3 rising"
+    },
+    {
+      "do": "wait",
+      "seconds": 4.0
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "k_wolf",
+        "capture": 0.5,
+        "captor": "ember"
+      },
+      "contains": "capture 0.50"
+    },
+    {
+      "do": "wait",
+      "seconds": 3.0
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "k_wolf",
+        "file": "kit-wolf-capture",
+        "back": 4.0,
+        "height": 3.2,
+        "yaw": 160
+      },
+      "contains": "yaw",
+      "label": "half captured"
+    },
+    {
+      "do": "playAs",
+      "who": "me"
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "ember"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "tide"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "moss"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "dusk"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeGraves"
+    },
+    {
+      "do": "hook",
+      "name": "teams.deleteSampleIcon",
+      "args": {
+        "icon": "sample-banner"
+      }
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesServerTeams"
+    },
+    {
+      "check": "noErrors",
+      "source": "Unity Log"
+    }
+  ]
+}

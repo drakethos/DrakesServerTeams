@@ -18,6 +18,24 @@
     },
     {
       "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "red",
+        "title": "Red",
+        "color": "#C0392B"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "blue",
+        "title": "Blue",
+        "color": "#2980B9"
+      }
+    },
+    {
+      "do": "hook",
       "name": "teams.clearSpawn",
       "args": {
         "team": "red"
@@ -288,8 +306,8 @@
       "args": {
         "ward": "wardm"
       },
-      "expect": "model|shards 4|halos 6|runes 12",
-      "label": "the Team Ward wears the Blender model: 4 crystals, 6 diamonds, 12 rune segments"
+      "expect": "model|tier 1|posts 4|halos 0|runes 12",
+      "label": "the Team Ward wears the kit: a tier 1 base with 4 posts and 12 rune segments"
     },
     {
       "do": "hook",

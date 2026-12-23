@@ -18,6 +18,24 @@
     },
     {
       "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "red",
+        "title": "Red",
+        "color": "#C0392B"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "blue",
+        "title": "Blue",
+        "color": "#2980B9"
+      }
+    },
+    {
+      "do": "hook",
       "name": "teams.clearSpawn",
       "args": {
         "team": "red"
@@ -102,8 +120,8 @@
       "args": {
         "ward": "w"
       },
-      "contains": "figure_wolf:2 slots",
-      "label": "the wolf stands on the ward: one body mesh with stone and glow materials"
+      "contains": "figure_wolf:1 slots",
+      "label": "the wolf stands on the ward"
     },
     {
       "do": "hook",
@@ -111,8 +129,8 @@
       "args": {
         "ward": "w"
       },
-      "contains": "|channels 10",
-      "label": "the wolf has its ten glowing flow channels"
+      "contains": "|channels 8",
+      "label": "with its light in eight parts, bottom to top"
     },
     {
       "do": "hook",
@@ -134,7 +152,7 @@
       "args": {
         "ward": "w"
       },
-      "contains": "figure_dragon:2 slots",
+      "contains": "figure_dragon:1 slots",
       "label": "the dragon replaced the wolf"
     },
     {
@@ -143,8 +161,8 @@
       "args": {
         "ward": "w"
       },
-      "contains": "|channels 12",
-      "label": "the dragon has twelve"
+      "contains": "|channels 8",
+      "label": "the dragon has eight too"
     },
     {
       "do": "hook",

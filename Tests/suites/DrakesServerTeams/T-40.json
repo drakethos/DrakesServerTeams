@@ -24,6 +24,24 @@
     },
     {
       "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "red",
+        "title": "Red",
+        "color": "#C0392B"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "blue",
+        "title": "Blue",
+        "color": "#2980B9"
+      }
+    },
+    {
+      "do": "hook",
       "name": "teams.clearSpawn",
       "args": {
         "team": "red"

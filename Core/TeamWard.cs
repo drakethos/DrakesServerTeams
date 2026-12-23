@@ -41,6 +41,21 @@ public static class TeamWard
     public static readonly int CaptureKey = "DrakesServerTeams_wardCapture".GetStableHashCode();
     public static readonly int CaptorKey = "DrakesServerTeams_wardCaptor".GetStableHashCode();
 
+    /// <summary>The base under the figure, 1 to 3 (0 on the ward = never set = 1).</summary>
+    public static readonly int TierKey = "DrakesServerTeams_wardTier".GetStableHashCode();
+
+    public static int TierOf(PrivateArea area) => Mathf.Clamp(Zdo(area)?.GetInt(TierKey, 1) ?? 1, 1, WardBases.MaxTier);
+
+    /// <summary>Server / extensions: give the ward another base (1 to 3). Everyone sees the new one rise out of the ground.</summary>
+    public static bool SetTier(PrivateArea area, int tier)
+    {
+        var zdo = Zdo(area);
+        if (zdo == null || tier < 1 || tier > WardBases.MaxTier)
+            return false;
+        zdo.Set(TierKey, tier);
+        return true;
+    }
+
     public static bool IsPowered(PrivateArea area) => (Zdo(area)?.GetInt(PowerKey, 0) ?? 0) == 0;
 
     /// <summary>0..1, how far an enemy has got capturing this ward.</summary>
@@ -53,7 +68,7 @@ public static class TeamWard
         return id.Length > 0 ? id : null;
     }
 
-    /// <summary>Server / extensions: switch the ward on or off (the crystals fold in and the runes go dark when off).</summary>
+    /// <summary>Server / extensions: switch the ward on or off (off: stone closes over the channels and the light is gone).</summary>
     public static bool SetPower(PrivateArea area, bool on)
     {
         var zdo = Zdo(area);
@@ -200,23 +215,18 @@ public static class TeamWard
         PrefabManager.OnVanillaPrefabsAvailable += RegisterPiece;
     }
 
-    /// <summary>
-    /// Swap the guard stone's look for the Blender model (plinth, crystal shards, halo). The new mesh wears the game's own stone and
-    /// rune-glow materials, so the glow behaves exactly like the vanilla ward and the tint code below keeps working. The vanilla
-    /// renderers are only switched off; colliders, the ward's area and effects stay as they were. Any problem keeps the vanilla look.
-    /// </summary>
-    /// <summary>The guard stone's own materials, found on the vanilla prefab: the ward figures (<see cref="WardFigures"/>) use them too.</summary>
+    /// <summary>The guard stone's own stone, and the light our channels wear (made from the game's rune glow).</summary>
     internal static Material? StoneMaterial, GlowMaterial;
 
+    /// <summary>
+    /// Get the clone ready for the ward kit: note the guard stone's meshes and materials (they are the "stone" figure) and switch its renderers
+    /// off; <see cref="TeamWardVisual"/> puts the chosen figure and base on every ward. Colliders, the ward's area and effects stay as they were.
+    /// Any problem keeps the vanilla look.
+    /// </summary>
     static void ApplyModel(GameObject clone)
     {
-        if (!GlbModel.TryLoadParts("team_ward", out var parts, out var error))
-        {
-            TeamsNet.Warn($"Team Ward model not loaded ({error}); using the plain guard stone look.");
-            return;
-        }
-        Material? stone = null, glow = null;
         var vanilla = new List<MeshRenderer>();
+        Material? stone = null, glow = null;
         foreach (var r in clone.GetComponentsInChildren<MeshRenderer>(true))
         {
             foreach (var m in r.sharedMaterials)
@@ -232,22 +242,38 @@ public static class TeamWard
             TeamsNet.Warn("Team Ward model: the guard stone's materials were not found; using the plain guard stone look.");
             return;
         }
-        StoneMaterial = stone;
-        GlowMaterial = glow;
+        StoneMaterial = WardBases.Still(stone);
+        // The game switches the glow on per ward and may leave the shared material dark, so ours is a copy that always takes a color.
+        GlowMaterial = new Material(glow) { name = "Guardstone_OdenGlow_mat" };
+        GlowMaterial.EnableKeyword("_EMISSION");
+        GlowMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        if (GlowMaterial.HasProperty("_EmissionMap"))
+            GlowMaterial.SetTexture("_EmissionMap", null);
+        if (GlowMaterial.HasProperty("_Color"))
+            GlowMaterial.SetColor("_Color", new Color(0.05f, 0.05f, 0.05f, 1f));
+
+        WardFigures.Vanilla.Clear();
         foreach (var r in vanilla)
-            r.enabled = false;
-        foreach (var part in parts)
         {
-            var slots = new Material[part.Materials.Length];
-            for (var i = 0; i < slots.Length; i++)
-                slots[i] = part.Materials[i].name.Contains("Glow") ? glow : stone;
-            var go = new GameObject(part.Name);
-            go.transform.SetParent(clone.transform, false);
-            go.transform.localPosition = part.Position;
-            go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials = slots;
+            var mf = r.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null || !r.enabled)
+                continue;
+            var mats = r.sharedMaterials;
+            var glows = false;
+            for (var i = 0; i < mats.Length; i++)
+                if (mats[i] != null && mats[i].name.Contains("OdenGlow"))
+                {
+                    mats[i] = GlowMaterial;
+                    glows = true;
+                }
+            WardFigures.Vanilla.Add((glows ? "stone_runes" : "stone_body", mf.sharedMesh, mats, clone.transform.worldToLocalMatrix * r.transform.localToWorldMatrix));
+            r.enabled = false;
         }
+        HasKit = WardFigures.Vanilla.Count > 0;
     }
+
+    /// <summary>The guard stone was understood and its renderers are off: wards wear the kit.</summary>
+    internal static bool HasKit;
 
     static void RegisterPiece()
     {

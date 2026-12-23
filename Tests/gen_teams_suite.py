@@ -142,7 +142,8 @@ def xyz(p):
 
 def fresh_teams():
     """Known starting point: no stored members, no spawn points, no third team left over from another test."""
-    return [H('setDeathRules', enabled=False), H('removeTeam', team='green'), H('clearSpawn', team='red'), H('clearSpawn', team='blue'), H('clearMembers'),
+    return [H('setDeathRules', enabled=False), H('removeTeam', team='green'),
+            H('defineTeam', team='red', title='Red', color='#C0392B'), H('defineTeam', team='blue', title='Blue', color='#2980B9'), H('clearSpawn', team='red'), H('clearSpawn', team='blue'), H('clearMembers'),
             C({'1 Assignment/AssignmentMode': 'AdminOnly', '1 Assignment/PlayersCanSwitchTeams': 'false', '1 Assignment/MoveToSpawnOnFirstTeam': 'false', '7 Experimental/SpawnStonesExperimental': 'false'})]
 
 
@@ -777,7 +778,7 @@ T('T-52', 'team banners and flags: pieces, models, stamp and cloth picture', [
     # the Team Ward wears the Blender model, facing the way the vanilla stone does
     play('me'), H('setAdmin', on=True),
     {'do': 'place', 'prefab': 'TeamWard', 'dz': 9, 'as': 'wardm'}, wait(1.0),
-    H('wardModel', expect='model|shards 4|halos 6|runes 12', label='the Team Ward wears the Blender model: 4 crystals, 6 diamonds, 12 rune segments', ward='wardm'),
+    H('wardModel', expect='model|tier 1|posts 4|halos 0|runes 12', label='the Team Ward wears the kit: a tier 1 base with 4 posts and 12 rune segments', ward='wardm'),
     H('setAdmin', on='auto'),
 ])
 
@@ -785,13 +786,13 @@ T('T-53', 'Team Ward on and off, and the capture sweep on the rune ring', [
     *fresh_teams(), H('setAdmin', on=True),
     *on_team('Alice', 'red'),
     {'do': 'place', 'prefab': 'TeamWard', 'dz': 6, 'as': 'w'}, wait(1.2),
-    H('wardState', expect='on|open 1.00|halos 6|captured 0/12|capture 0.00', label='a new ward is on: crystals out, six diamonds, no capture', ward='w'),
+    H('wardState', expect='on|open 1.00|tier 1|plugs 0/5|captured 0/12|capture 0.00', label='a new ward is on: no stone left in any channel, no capture', ward='w'),
     H('wardSet', contains='power off', label='switch it off', ward='w', power=False),
     wait(2.4),
-    H('wardState', contains='off|open 0.00|halos 0|', label='off: the crystals have folded in and the diamonds are gone', ward='w'),
+    H('wardState', contains='off|open 0.00|tier 1|plugs 5/5|', label='off: stone fills every channel', ward='w'),
     H('wardSet', contains='power on', label='switch it on again', ward='w', power=True),
     wait(2.4),
-    H('wardState', contains='on|open 1.00|halos 6|', label='on again: crystals out, diamonds back', ward='w'),
+    H('wardState', contains='on|open 1.00|tier 1|plugs 0/5|', label='on again: the channels are open', ward='w'),
     H('wardSet', contains='capture 0.50|captor blue', label='blue is half way through capturing it', ward='w', capture=0.5, captor='blue'),
     wait(3.2),
     H('wardState', contains='captured 6/12|capture 0.50', label='half the rune ring has changed color', ward='w'),
@@ -888,11 +889,11 @@ T('T-57', 'ward figures: a team picks the figure in the middle of its Team Ward'
     {'do': 'place', 'prefab': 'TeamWard', 'dz': 6, 'as': 'w'}, wait(1.2),
     H('wardFigure', contains='stone|stone_runes:1 slots', label='a team starts with the original guard stone in the middle', ward='w'),
     H('setFigure', expect='wolf', label='red picks the wolf', team='red', figure='wolf'), wait(1.2),
-    H('wardFigure', contains='figure_wolf:2 slots', label='the wolf stands on the ward: one body mesh with stone and glow materials', ward='w'),
-    H('wardFigure', contains='|channels 10', label='the wolf has its ten glowing flow channels', ward='w'),
+    H('wardFigure', contains='figure_wolf:1 slots', label='the wolf stands on the ward', ward='w'),
+    H('wardFigure', contains='|channels 8', label='with its light in eight parts, bottom to top', ward='w'),
     H('setFigure', expect='dragon', label='then the dragon', team='red', figure='dragon'), wait(1.2),
-    H('wardFigure', contains='figure_dragon:2 slots', label='the dragon replaced the wolf', ward='w'),
-    H('wardFigure', contains='|channels 12', label='the dragon has twelve', ward='w'),
+    H('wardFigure', contains='figure_dragon:1 slots', label='the dragon replaced the wolf', ward='w'),
+    H('wardFigure', contains='|channels 8', label='the dragon has eight too', ward='w'),
     H('setFigure', expect='stag', label='then the stag', team='red', figure='stag'), wait(1.2),
     H('wardFigure', contains='figure_stag:2 slots', label='the stag replaced the dragon', ward='w'),
     H('wardFigure', contains='|channels 11', label='the stag has eleven', ward='w'),
@@ -904,6 +905,29 @@ T('T-57', 'ward figures: a team picks the figure in the middle of its Team Ward'
     H('adminCommand', contains='ward figure: wolf', label='the console command sets it too', line='setfigure red wolf'), wait(1.2),
     H('wardFigure', contains='wolf|figure_wolf:', label='and the ward follows', ward='w'),
     H('adminCommand', contains='Usage: teams setfigure', label='a missing figure shows the usage', line='setfigure red'),
+    H('setFigure', expect='stone', label='tidy up', team='red', figure='stone'),
+])
+
+T('T-58', 'ward bases: three tiers under any figure, and the upgrade', [
+    *fresh_teams(), H('setAdmin', on=True),
+    *on_team('Alice', 'red'),
+    H('setFigure', expect='wolf', label='red uses the wolf', team='red', figure='wolf'),
+    {'do': 'place', 'prefab': 'TeamWard', 'dz': 6, 'as': 'w'}, wait(1.2),
+    H('wardModel', expect='model|tier 1|posts 4|halos 0|runes 12', label='a new ward has the first base', ward='w'),
+    H('channelInfo', contains='figure at 0.20', label='the wolf stands on its top', ward='w'),
+    H('adminCommand', contains='base: tier 2', label='upgrade to tier 2 from the console', line='ward tier 2'), wait(1.6),
+    H('wardState', contains='open 0.00|tier 2 rising|plugs 7/7', label='the base is rising with its light out', ward='w'), wait(5.5),
+    H('wardState', contains='on|open 1.00|tier 2|plugs 0/', label='it stands and the light is back', ward='w'),
+    H('channelInfo', contains='figure at 0.38', label='the wolf went up with it', ward='w'),
+    H('wardSet', contains='tier 3', label='and to tier 3', ward='w', tier=3), wait(7.0),
+    H('wardModel', expect='model|tier 3|posts 4|halos 4|runes 12', label='black marble: four tusks and four floating crystals', ward='w'),
+    H('channelInfo', contains='figure at 0.58', label='the wolf is higher again', ward='w'),
+    H('setFigure', expect='dragon', label='swap the figure on the same base', team='red', figure='dragon'), wait(1.2),
+    H('wardFigure', contains='dragon|figure_dragon:', label='the dragon stands on it', ward='w'),
+    H('channelInfo', contains='figure at 0.58', label='at the same height', ward='w'),
+    H('adminCommand', contains='Use teams ward tier', label='there is no tier 4', line='ward tier 4'),
+    H('wardSet', contains='tier 1', label='and back down', ward='w', tier=1), wait(7.0),
+    H('wardModel', expect='model|tier 1|posts 4|halos 0|runes 12', label='only the first base is left', ward='w'),
     H('setFigure', expect='stone', label='tidy up', team='red', figure='stone'),
 ])
 suite = {

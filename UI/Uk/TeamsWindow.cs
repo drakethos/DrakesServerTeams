@@ -435,12 +435,28 @@ internal static class TeamsWindow
         var power = TeamWard.IsPowered(ward);
         var powerCard = Card();
         powerCard.Add(UkControls.Text("Power", 16, UkTheme.Text, heading: true));
-        powerCard.Add(Note("On: the crystals stand out, the diamonds float and the runes glow. Off: everything folds in and goes dark."));
+        powerCard.Add(Note("On: the light shows in the carved channels. Off: stone closes over them and only the engraving is left."));
         var powerRow = WrapRow();
         powerRow.Add(Btn("On", () => Cmd("ward power on"), power ? UkButtonKind.Selected : UkButtonKind.Secondary));
         powerRow.Add(Btn("Off", () => Cmd("ward power off"), !power ? UkButtonKind.Selected : UkButtonKind.Secondary));
         powerCard.Add(powerRow);
         root.Add(powerCard);
+
+        var tierNow = TeamWard.TierOf(ward);
+        var tierCard = Card();
+        tierCard.Add(UkControls.Text("Base", 16, UkTheme.Text, heading: true));
+        tierCard.Add(Note("The figure is the team's (Teams tab) and stands on any base. A new base rises out of the ground."));
+        var tierRow = WrapRow();
+        var tierNames = new[] { "1 Fieldstone", "2 Stone and iron", "3 Black marble" };
+        for (var i = 1; i <= WardBases.MaxTier; i++)
+        {
+            var tier = i;
+            var b = Btn(tierNames[i - 1], () => Cmd($"ward tier {tier}"), tier == tierNow ? UkButtonKind.Selected : UkButtonKind.Secondary);
+            b.name = "tier-" + tier;
+            tierRow.Add(b);
+        }
+        tierCard.Add(tierRow);
+        root.Add(tierCard);
 
         var protect = Card();
         protect.Add(UkControls.Text("Keeps outsiders out of", 16, UkTheme.Text, heading: true));

@@ -18,6 +18,24 @@
     },
     {
       "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "red",
+        "title": "Red",
+        "color": "#C0392B"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "blue",
+        "title": "Blue",
+        "color": "#2980B9"
+      }
+    },
+    {
+      "do": "hook",
       "name": "teams.clearSpawn",
       "args": {
         "team": "red"
@@ -79,8 +97,8 @@
       "args": {
         "ward": "w"
       },
-      "expect": "on|open 1.00|halos 6|captured 0/12|capture 0.00",
-      "label": "a new ward is on: crystals out, six diamonds, no capture"
+      "expect": "on|open 1.00|tier 1|plugs 0/5|captured 0/12|capture 0.00",
+      "label": "a new ward is on: no stone left in any channel, no capture"
     },
     {
       "do": "hook",
@@ -102,8 +120,8 @@
       "args": {
         "ward": "w"
       },
-      "contains": "off|open 0.00|halos 0|",
-      "label": "off: the crystals have folded in and the diamonds are gone"
+      "contains": "off|open 0.00|tier 1|plugs 5/5|",
+      "label": "off: stone fills every channel"
     },
     {
       "do": "hook",
@@ -125,8 +143,8 @@
       "args": {
         "ward": "w"
       },
-      "contains": "on|open 1.00|halos 6|",
-      "label": "on again: crystals out, diamonds back"
+      "contains": "on|open 1.00|tier 1|plugs 0/5|",
+      "label": "on again: the channels are open"
     },
     {
       "do": "hook",

@@ -4,105 +4,186 @@ using UnityEngine;
 namespace DrakesServerTeams;
 
 /// <summary>
-/// The Team Ward's look and motion: an obsidian-dark body, rune glow and light in the team's glow color, the team logo and name floating above.
+/// The Team Ward's look and motion: the team's figure on the ward's base, light in the carved channels in the team's glow color, the team logo
+/// and name floating above.
 /// <para>
-/// ON: the four big crystals stand out and show the team color, the six small diamonds float and orbit, the rune ring on the plinth glows.
-/// OFF: the crystals fold in and sink, the diamonds are gone, the runes go dark. An enemy capture (server-written progress, see
-/// <see cref="TeamWard.CaptureProgress"/>) slowly changes the rune ring to the capturing team's color, clockwise from 12 o'clock.
+/// OFF: stone fills the channels; only the engraved path shows. ON: the stone is taken out from the ground up and the light beneath shows, with
+/// a slow pulse running up it. A new tier: the light goes out, the old base sinks, the new one rises piece by piece with the figure on it, and
+/// the light comes back from the ground up. An enemy capture (server-written progress, see <see cref="TeamWard.CaptureProgress"/>) opens the
+/// rune ring and slowly changes it to the capturing team's color, clockwise from 12 o'clock.
 /// </para>
-/// Display only. The team, power and capture come from the ward's ZDO, so every client sees the same thing.
-/// All color changes go through per-renderer property blocks: the shared vanilla materials are never touched.
+/// Display only. The team, tier, power and capture come from the ward's ZDO, so every client sees the same thing.
+/// All color changes go through per-renderer property blocks: the shared materials are never touched.
 /// </summary>
 public sealed class TeamWardVisual : MonoBehaviour
 {
     const float RefreshSeconds = 0.5f;
-    const float EmissionBoost = 4f;
-    const float FoldSeconds = 1.6f;
-    const float ClosedTilt = 30f;      // degrees the crystals lean further in when the ward is off
-    const float ClosedSink = 0.34f;    // metres the crystals sink when the ward is off
-    static readonly Color Obsidian = new(0.14f, 0.14f, 0.19f, 1f);
-    static readonly int ColorId = Shader.PropertyToID("_Color");
+    const float EmissionBoost = 1.4f;   // more than this and the color washes out: orange turns yellow, blue turns cyan
+    const float PowerSeconds = 1.8f;
+    const float BuildSeconds = 3.5f;
     static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
     sealed class Part
     {
         public Transform T = null!;
         public MeshRenderer R = null!;
-        public int StoneSlot = -1;
         public int GlowSlot = -1;
         public Vector3 BasePos;
-        public Vector3 TiltAxis;
-        public float InwardSign = 1f;
+        public float Height;        // metres above the ground: when the light reaches it, and its place in the pulse
         public int Order;
     }
 
-    readonly List<Part> _shards = new();
-    readonly List<Part> _halos = new();
-    readonly List<Part> _runes = new();
-    readonly List<Part> _stone = new();   // the figure in the middle: the original stone (stone_body, stone_runes) or a figure_* animal
+    /// <summary>A sheet of stone in the channels. Its triangles are sorted from the top down, so "open up to this height" is just drawing fewer of them.</summary>
+    sealed class Plug
+    {
+        public MeshRenderer R = null!;
+        public Mesh Mesh = null!;
+        public int[] Triangles = null!;
+        public float[] Heights = null!;     // of each triangle, falling
+        public int Shown = -1;
+
+        public void OpenUpTo(float height)
+        {
+            var n = 0;
+            while (n < Heights.Length && Heights[n] > height)
+                n++;
+            if (n == Shown)
+                return;
+            Shown = n;
+            R.enabled = n > 0;
+            if (n > 0)
+                Mesh.SetTriangles(Triangles, 0, n * 3, 0, false);
+        }
+    }
+
+    readonly List<Part> _figureGlow = new(), _baseGlow = new(), _halos = new(), _runes = new();
+    readonly List<Plug> _figurePlugs = new(), _basePlugs = new(), _runePlugs = new();
+    MaterialPropertyBlock _block = null!;
+
     GameObject? _figureHolder;
     string _figure = "";
-    readonly List<Part> _channels = new();   // the light in the figure's cut-out channels, bottom to top (glow_*)
-    readonly List<Part> _plugs = new();      // the stone pieces that fill those channels while the ward is off (plug_*), like the original guard stone
-    float _flowPainted = -1f;
+    WardBases.Built? _base, _oldBase;
+    int _tier;
+    float _growth = 1f;         // 0..1 through the base's build animation
+    float _oldTop, _figureTop;
+    Transform? _collider, _effect;
+    Vector3 _colliderPos, _effectPos;
 
     PrivateArea? _area;
+    ZNetView? _view;
     Light? _light;
     SpriteRenderer? _icon;
     TextMesh? _label;
     string _applied = "~";
     string _glowHex = "none";
-    float _next;
-    float _on = 1f;            // 0..1 how far the ward is "on" right now (animated)
+    float _next, _painted = -1f;
+    float _on = 1f;             // 0..1 how far the light has come up (animated)
     float _onTarget = 1f;
-    float _capture;            // displayed capture progress 0..1 (animated)
-    float _captureTarget;
+    float _openAt = -1f;
+    float _capture, _captureTarget;
     string _captor = "";
-    float _paintedCapture = -1f;
-    float _paintedOn = -1f;
     TeamDefinition? _team;
 
     /// <summary>"team|glow|label|icon" for tests.</summary>
     public string Describe() =>
         $"{(_label != null ? _label.text : "")}|{_glowHex}|{(_icon != null && _icon.enabled ? "icon" : "none")}|{(_light != null && _light.enabled ? TeamIcons.ToHex(_light.color) : "none")}";
 
-    /// <summary>"on|crystals open|halos shown|runes lit|capture" for tests.</summary>
+    /// <summary>"on|open 1.00|tier 1|plugs 0/6|captured 0/12|capture 0.00" for tests. plugs = sheets with any stone still in the channels.</summary>
     public string State()
     {
-        var halos = 0;
-        foreach (var h in _halos)
-            if (h.R != null && h.R.enabled)
-                halos++;
-        var lit = 0;
+        int shown = 0, all = 0, lit = 0;
+        foreach (var list in new[] { _figurePlugs, _basePlugs })
+            foreach (var p in list)
+            {
+                all++;
+                if (p.R != null && p.R.enabled)
+                    shown++;
+            }
         foreach (var r in _runes)
             if (r.Order < Mathf.CeilToInt(_capture * _runes.Count - 0.001f))
                 lit++;
-        return $"{(_onTarget > 0.5f ? "on" : "off")}|open {_on:0.00}|halos {halos}|captured {lit}/{_runes.Count}|capture {_capture:0.00}";
+        return $"{(_onTarget > 0.5f ? "on" : "off")}|open {_on:0.00}|tier {_tier}{(_growth < 1f ? " rising" : "")}|plugs {shown}/{all}|captured {lit}/{_runes.Count}|capture {_capture:0.00}";
     }
 
-    /// <summary>True when the Blender model is on this ward (otherwise the plain guard stone look is kept).</summary>
-    public bool HasModel => _shards.Count > 0;
+    /// <summary>True when this ward wears the kit (otherwise the plain guard stone look is kept).</summary>
+    public bool HasModel => _base != null;
 
-    static Part MakePart(MeshRenderer r)
-    {
-        var part = new Part { T = r.transform, R = r, BasePos = r.transform.localPosition };
-        var mats = r.sharedMaterials;
-        for (var i = 0; i < mats.Length; i++)
-        {
-            if (mats[i] == null)
-                continue;
-            if (mats[i].name.Contains("OdenGlow"))
-                part.GlowSlot = i;
-            else if (mats[i].name.Contains("Oden_mat"))
-                part.StoneSlot = i;
-        }
-        return part;
-    }
+    public int Tier => _tier;
 
     /// <summary>Which figure stands on this ward right now (see <see cref="WardFigures"/>), for tests.</summary>
     public string Figure => _figure;
 
-    /// <summary>Put the named figure in the middle of the ward (the old one is removed). Its parts take part in the power dimming of the glow.</summary>
+    /// <summary>How many lit channel parts the figure has (0 for the borrowed statues), for tests.</summary>
+    public int ChannelCount => _figureGlow.Count;
+
+    /// <summary>For tests: how high the figure stands and what its channels look like to the game.</summary>
+    public string DescribeChannels()
+    {
+        var list = new List<string> { $"figure at {(_figureHolder != null ? _figureHolder.transform.localPosition.y : -1f):0.00} (on {_on:0.00})" };
+        foreach (var c in _figureGlow)
+        {
+            c.R.GetPropertyBlock(_block, Mathf.Max(0, c.GlowSlot));
+            list.Add($"{c.R.gameObject.name} enabled {c.R.enabled} height {c.Height:0.00} glowSlot {c.GlowSlot} mat {c.R.sharedMaterials[Mathf.Max(0, c.GlowSlot)].shader.name} emission {_block.GetColor(EmissionId)}");
+        }
+        return string.Join(" || ", list);
+    }
+
+    bool Placed => _view != null && _view.IsValid();
+
+    // ---- putting it together ---------------------------------------------------------------------------------
+
+    static Part MakePart(MeshRenderer r, Transform root)
+    {
+        var part = new Part { T = r.transform, R = r, BasePos = r.transform.localPosition };
+        var mats = r.sharedMaterials;
+        for (var i = 0; i < mats.Length; i++)
+            if (mats[i] != null && mats[i].name.Contains("OdenGlow"))
+                part.GlowSlot = i;
+        part.Height = part.BasePos.y + r.GetComponent<MeshFilter>().sharedMesh.bounds.center.y;
+        return part;
+    }
+
+    static Plug MakePlug(MeshRenderer r)
+    {
+        var mf = r.GetComponent<MeshFilter>();
+        var mesh = mf.mesh;     // this ward's own copy: its triangle list changes
+        var tris = mesh.triangles;
+        var verts = mesh.vertices;
+        var n = tris.Length / 3;
+        var heights = new float[n];
+        var order = new int[n];
+        for (var i = 0; i < n; i++)
+        {
+            // falling order: sort by the negated height
+            heights[i] = -(verts[tris[i * 3]].y + verts[tris[i * 3 + 1]].y + verts[tris[i * 3 + 2]].y) / 3f;
+            order[i] = i;
+        }
+        System.Array.Sort(heights, order);
+        var sorted = new int[tris.Length];
+        for (var i = 0; i < n; i++)
+        {
+            heights[i] = -heights[i];
+            for (var k = 0; k < 3; k++)
+                sorted[i * 3 + k] = tris[order[i] * 3 + k];
+        }
+        return new Plug { R = r, Mesh = mesh, Triangles = sorted, Heights = heights };
+    }
+
+    static void FreePlugs(List<Plug> plugs)
+    {
+        foreach (var p in plugs)
+            if (p.Mesh != null)
+                Destroy(p.Mesh);
+        plugs.Clear();
+    }
+
+    void OnDestroy()
+    {
+        FreePlugs(_figurePlugs);
+        FreePlugs(_basePlugs);
+        FreePlugs(_runePlugs);
+    }
+
     void ApplyFigure(string id)
     {
         id = WardFigures.Normalize(id);
@@ -110,119 +191,149 @@ public sealed class TeamWardVisual : MonoBehaviour
             return;
         if (_figureHolder != null)
             Destroy(_figureHolder);
-        _stone.Clear();
-        _channels.Clear();
-        _plugs.Clear();
+        _figureGlow.Clear();
+        FreePlugs(_figurePlugs);
         _figure = id;
         _figureHolder = WardFigures.Build(transform, id);
         if (_figureHolder == null)
             return;
         foreach (var r in _figureHolder.GetComponentsInChildren<MeshRenderer>(true))
         {
-            var part = MakePart(r);
-            var partName = r.gameObject.name;
-            if (partName.StartsWith("glow_"))
-                _channels.Add(part);     // the light in the cut-out channels
-            else if (partName.StartsWith("plug_"))
-                _plugs.Add(part);        // stone pieces that fill the channels while the ward is off
+            var n = r.gameObject.name;
+            if (n.StartsWith("plug_"))
+                _figurePlugs.Add(MakePlug(r));
+            else if (n.StartsWith("glow_") || n == "stone_runes")
+                _figureGlow.Add(MakePart(r, _figureHolder.transform));
+        }
+        _openAt = _painted = -1f;
+        PlaceFigure();
+    }
+
+    void ApplyBase(int tier, bool animate)
+    {
+        if (tier == _tier && _base != null)
+            return;
+        if (_oldBase != null)
+            Destroy(_oldBase.Holder);
+        _oldBase = null;
+        _oldTop = _figureTop;
+        if (_base != null)
+        {
+            if (animate)
+            {
+                _oldBase = _base;
+                foreach (var c in _oldBase.Holder.GetComponentsInChildren<Collider>())
+                    c.enabled = false;
+            }
             else
-                _stone.Add(part);
+                Destroy(_base.Holder);
         }
-        // the channels are numbered from the bottom of the body to the top: the flow runs that way
-        _channels.Sort((a, b) => string.CompareOrdinal(a.R.gameObject.name, b.R.gameObject.name));
-        for (var i = 0; i < _channels.Count; i++)
-            _channels[i].Order = i;
-        _flowPainted = -1f;
-    }
-
-    /// <summary>
-    /// The glowing channels carved into a figure, like the runes on the guard stone: a pulse of light runs up them, slowly, and they go dark
-    /// with the ward. Team glow color; neutral wards keep the vanilla look.
-    /// </summary>
-    void FlowChannels()
-    {
-        if (_channels.Count == 0 || _team == null)
+        _baseGlow.Clear();
+        _halos.Clear();
+        _runes.Clear();
+        FreePlugs(_basePlugs);
+        FreePlugs(_runePlugs);
+        _tier = tier;
+        _base = WardBases.Build(transform, tier, Placed);
+        if (_base == null)
             return;
-        var t = Time.time;
-        var glow = TeamIcons.ParseColor(_team.EffectiveGlowColor()) * (EmissionBoost * 1.5f);   // thin lines need more light than the stone's wide glyphs
-        var n = _channels.Count;
-        // repaint at ~20 Hz, plenty for a slow wave
-        if (t - _flowPainted < 0.05f)
-            return;
-        _flowPainted = t;
-        var block = new MaterialPropertyBlock();
-        foreach (var c in _channels)
+        foreach (var r in _base.Holder.GetComponentsInChildren<MeshRenderer>(true))
         {
-            if (c.GlowSlot < 0)
-                continue;
-            var wave = 0.5f + 0.5f * Mathf.Sin(Mathf.PI * 2f * (t * 0.35f - (float)c.Order / n));
-            var level = Mathf.Lerp(0.12f, 0.70f + 0.60f * wave, _on);
-            block.Clear();
-            block.SetColor(EmissionId, glow * level);
-            c.R.SetPropertyBlock(block, c.GlowSlot);
+            var n = r.gameObject.name;
+            if (n.StartsWith("plug_"))
+                _basePlugs.Add(MakePlug(r));
+            else if (n.StartsWith("glow_"))
+                _baseGlow.Add(MakePart(r, _base.Holder.transform));
+            else if (n.StartsWith("halo_"))
+                _halos.Add(MakePart(r, _base.Holder.transform));
+            else if (n.StartsWith("runeplug_"))
+                _runePlugs.Add(MakePlug(r));
+            else if (n.StartsWith("rune_"))
+            {
+                var p = MakePart(r, _base.Holder.transform);
+                p.Order = int.Parse(n.Substring(5));
+                _runes.Add(p);
+            }
         }
+        // both lists in ring order, so a segment and its plug share an index
+        _runes.Sort((a, b) => a.Order.CompareTo(b.Order));
+        _runePlugs.Sort((a, b) => int.Parse(a.R.gameObject.name.Substring(9)).CompareTo(int.Parse(b.R.gameObject.name.Substring(9))));
+        _openAt = _painted = -1f;
+        if (animate)
+        {
+            _growth = 0f;
+            _on = 0f;       // the light comes back when the base stands
+            var piece = GetComponent<Piece>();
+            if (piece != null && _view != null && _view.IsOwner())
+                piece.m_placeEffect.Create(transform.position, transform.rotation);
+        }
+        else
+        {
+            _growth = 1f;
+            _figureTop = WardBases.Top(tier);
+        }
+        _base.SetGrowth(_growth);
+        PlaceFigure();
     }
 
-    /// <summary>For tests: what the first, middle and last flow channel look like to the game (mesh, materials, bounds and the emission set on them).</summary>
-    public string DescribeChannels()
+    /// <summary>The figure, the guard stone's collider and its light effects ride on top of the base.</summary>
+    void PlaceFigure()
     {
-        if (_channels.Count == 0)
-            return "no channels";
-        var shown = 0;
-        foreach (var p in _plugs)
-            if (p.R != null && p.R.enabled)
-                shown++;
-        var list = new List<string> { $"plugs {_plugs.Count} shown {shown} (on {_on:0.00})" };
-        foreach (var i in new[] { 0, _channels.Count / 2, _channels.Count - 1 })
+        var up = Vector3.up * _figureTop;
+        if (_figureHolder != null)
         {
-            var c = _channels[i];
-            var mf = c.R.GetComponent<MeshFilter>();
-            var block = new MaterialPropertyBlock();
-            c.R.GetPropertyBlock(block, Mathf.Max(0, c.GlowSlot));
-            var mats = new List<string>();
-            foreach (var m in c.R.sharedMaterials)
-                mats.Add(m != null ? m.name + "/" + m.shader.name : "null");
-            list.Add($"{c.R.gameObject.name} enabled {c.R.enabled} active {c.R.gameObject.activeInHierarchy} verts {mf.sharedMesh.vertexCount} subs {mf.sharedMesh.subMeshCount} bounds {c.R.bounds.center:F2} {c.R.bounds.size:F2} glowSlot {c.GlowSlot} mats {string.Join("+", mats)} emission {block.GetColor(EmissionId)}");
+            var p = _figureHolder.transform.localPosition;
+            // borrowed statues have an offset of their own
+            _figureHolder.transform.localPosition = new Vector3(p.x, _figureTop + FigureOffset(), p.z);
         }
-        return string.Join(" || ", list);
+        if (_collider != null)
+            _collider.localPosition = _colliderPos + up;
+        if (_effect != null)
+            _effect.localPosition = _effectPos + up;
+        var top = _figureTop + 2.25f;
+        if (_label != null)
+            _label.transform.localPosition = new Vector3(0f, top, 0f);
+        if (_icon != null)
+            _icon.transform.localPosition = new Vector3(0f, top + 0.55f, 0f);
     }
 
-    /// <summary>How many flow channels the figure has (0 for the original stone and the borrowed statues), for tests.</summary>
-    public int ChannelCount => _channels.Count;
+    float _figureOwnY;
+    GameObject? _measured;
 
-    static bool IsFigureGlow(string partName) => partName == "stone_runes" || partName.StartsWith("figure_");
+    float FigureOffset()
+    {
+        if (_measured != _figureHolder)
+        {
+            _measured = _figureHolder;
+            _figureOwnY = _figureHolder!.transform.localPosition.y;
+        }
+        return _figureOwnY;
+    }
 
     void Awake()
     {
+        _block = new MaterialPropertyBlock();
         _area = GetComponent<PrivateArea>();
-        foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+        _view = GetComponent<ZNetView>();
+        foreach (var c in GetComponentsInChildren<MeshCollider>(true))
+            if (!c.isTrigger && c.transform != transform)
+            {
+                _collider = c.transform;
+                _colliderPos = _collider.localPosition;
+                break;
+            }
+        if (_area != null && _area.m_enabledEffect != null && _area.m_enabledEffect.transform != transform)
         {
-            var n = r.gameObject.name;
-            var part = MakePart(r);
-            if (n.StartsWith("shard_"))
-                _shards.Add(part);
-            else if (n.StartsWith("halo_"))
-                _halos.Add(part);
-            else if (n.StartsWith("rune_"))
-                _runes.Add(part);
-        }
-        foreach (var s in _shards)
-        {
-            var outward = new Vector3(s.BasePos.x, 0f, s.BasePos.z).normalized;
-            s.TiltAxis = Vector3.Cross(Vector3.up, outward);
-            // which way is "in"? turn the up vector a little about the axis and see which side it falls on
-            s.InwardSign = Vector3.Dot(Quaternion.AngleAxis(10f, s.TiltAxis) * Vector3.up, outward) < 0f ? 1f : -1f;
-        }
-        // the rune ring sweeps clockwise from 12 o'clock (+Z); order each segment by where it sits
-        foreach (var r in _runes)
-        {
-            var b = r.R.GetComponent<MeshFilter>().sharedMesh.bounds.center;
-            var angle = Mathf.Atan2(b.x, b.z) * Mathf.Rad2Deg;
-            r.Order = Mathf.RoundToInt(((angle % 360f) + 360f) % 360f / 30f) % Mathf.Max(1, _runes.Count);
+            _effect = _area.m_enabledEffect.transform;
+            _effectPos = _effect.localPosition;
+            if (_collider != null && _effect.IsChildOf(_collider))
+                _effect = null;
         }
     }
 
     void Start() => Apply(force: true);
+
+    // ---- motion ------------------------------------------------------------------------------------------------
 
     void Update()
     {
@@ -239,50 +350,103 @@ public sealed class TeamWardVisual : MonoBehaviour
             if (_label != null)
                 _label.transform.rotation = rot;
         }
-        Animate(Time.deltaTime);
-    }
-
-    void Animate(float dt)
-    {
-        _on = Mathf.MoveTowards(_on, _onTarget, dt / FoldSeconds);
-        _capture = Mathf.MoveTowards(_capture, _captureTarget, dt * 0.25f);   // slow, so a jump in progress still reads as a sweep
+        if (_base != null)
+            Animate(Time.deltaTime);
         if (_light != null)
         {
             _light.enabled = TeamsConfig.ShowGlow && _team != null && _on > 0.02f;
             _light.intensity = TeamsConfig.GlowIntensity * 1.6f * _on;
         }
+    }
+
+    void Animate(float dt)
+    {
+        if (_growth < 1f)
+        {
+            _growth = Mathf.MoveTowards(_growth, 1f, dt / BuildSeconds);
+            _base!.SetGrowth(_growth);
+            _figureTop = Mathf.Lerp(_oldTop, WardBases.Top(_tier), Mathf.SmoothStep(0f, 1f, _growth / 0.6f));
+            if (_oldBase != null)
+            {
+                var k = _growth / 0.45f;
+                _oldBase.Holder.transform.localPosition = Vector3.down * (2.4f * k * k);
+                if (k >= 1f)
+                {
+                    Destroy(_oldBase.Holder);
+                    _oldBase = null;
+                }
+            }
+            PlaceFigure();
+        }
+        else
+            _on = Mathf.MoveTowards(_on, _onTarget, dt / PowerSeconds);
+        _capture = Mathf.MoveTowards(_capture, _captureTarget, dt * 0.25f);   // slow, so a jump in progress still reads as a sweep
+
+        // take the stone out of the channels up to this height: the light climbs from the ground to the top of the figure (or a tusk)
+        var reach = _on <= 0f ? -1f : _on * 2.7f;
+        if (Mathf.Abs(reach - _openAt) > 0.004f)
+        {
+            _openAt = reach;
+            foreach (var p in _basePlugs)
+                p.OpenUpTo(reach);
+            foreach (var p in _figurePlugs)
+                p.OpenUpTo(reach - _figureTop);
+        }
+        for (var i = 0; i < _runePlugs.Count; i++)
+            _runePlugs[i].OpenUpTo(reach > WardBases.Top(_tier) || _capture * _runes.Count > i ? 99f : -1f);
 
         var t = Time.time;
-        foreach (var s in _shards)
-        {
-            var close = 1f - _on;
-            s.T.localRotation = Quaternion.AngleAxis(s.InwardSign * ClosedTilt * close, s.TiltAxis);
-            s.T.localPosition = s.BasePos + Vector3.down * (ClosedSink * close);
-        }
         for (var i = 0; i < _halos.Count; i++)
         {
             var h = _halos[i];
-            var shown = _on > 0.02f;
-            if (h.R.enabled != shown)
-                h.R.enabled = shown;
-            if (!shown)
+            var size = Mathf.Clamp01((_on - 0.8f) * 5f);        // the crystals light last
+            if (h.R.enabled != size > 0f)
+                h.R.enabled = size > 0f;
+            if (size <= 0f)
                 continue;
             var orbit = Quaternion.AngleAxis(t * 16f, Vector3.up) * h.BasePos;
-            orbit.y = h.BasePos.y + Mathf.Sin(t * 1.7f + i * 1.1f) * 0.07f * _on - (1f - _on) * 0.9f;
+            orbit.y = h.BasePos.y + Mathf.Sin(t * 1.7f + i * 1.1f) * 0.07f;
             h.T.localPosition = orbit;
             h.T.localRotation = Quaternion.AngleAxis(t * 55f + i * 40f, Vector3.up);
-            h.T.localScale = Vector3.one * _on;
+            h.T.localScale = Vector3.one * size;
         }
-
-        if (Mathf.Abs(_on - _paintedOn) > 0.004f || Mathf.Abs(_capture - _paintedCapture) > 0.002f)
-            PaintLive();
-        // off: the stone plugs sit in the channels and the light is hidden behind them; on: they are taken out and the light shows
-        var plugged = _on < 0.5f;
-        foreach (var p in _plugs)
-            if (p.R != null && p.R.enabled != plugged)
-                p.R.enabled = plugged;
-        FlowChannels();
+        if (t - _painted > 0.05f || t < _painted)       // 20 Hz is plenty for a slow pulse
+        {
+            _painted = t;
+            PaintGlow(t);
+        }
     }
+
+    /// <summary>The light in every channel: the team's glow color, brighter where the slow pulse passes on its way up.</summary>
+    void PaintGlow(float t)
+    {
+        var glow = GlowColor(_team);
+        void Paint(Part p, Color c)
+        {
+            if (p.GlowSlot < 0)
+                return;
+            _block.Clear();
+            _block.SetColor(EmissionId, c);
+            p.R.SetPropertyBlock(_block, p.GlowSlot);
+        }
+        float Pulse(float height) => _on * EmissionBoost * (0.75f + 0.45f * (0.5f + 0.5f * Mathf.Sin(Mathf.PI * 2f * (t * 0.35f - height / 2.4f))));
+        foreach (var p in _baseGlow)
+            Paint(p, glow * Pulse(p.Height));
+        foreach (var p in _figureGlow)
+            Paint(p, glow * Pulse(p.Height + _figureTop));
+        foreach (var p in _halos)
+            Paint(p, glow * EmissionBoost);
+        var captor = _captor.Length > 0 ? TeamsAPI.GetTeam(_captor) : null;
+        var taken = captor != null ? GlowColor(captor) : glow;
+        foreach (var p in _runes)
+        {
+            var fill = Mathf.Clamp01(_capture * _runes.Count - p.Order);
+            Paint(p, Color.Lerp(glow * Pulse(p.Height), taken * EmissionBoost, fill));
+        }
+    }
+
+    /// <summary>A ward with no team glows like the vanilla one: a warm rune light.</summary>
+    static Color GlowColor(TeamDefinition? team) => team != null ? TeamIcons.ParseColor(team.EffectiveGlowColor()) : new Color(1f, 0.55f, 0.2f);
 
     /// <summary>
     /// The game's own glow, pulse and flare effects of a ward only run while the ward's saved "enabled" flag is set (our patch makes IsEnabled
@@ -318,30 +482,29 @@ public sealed class TeamWardVisual : MonoBehaviour
         if (_area == null)
             return;
         EnsureEnabledFlag();
-        var teamId = TeamWard.TeamOf(_area) ?? "";
+        // the ghost in the player's hands shows what they are about to place: their own team's ward
+        var teamId = Placed ? TeamWard.TeamOf(_area) ?? "" : Player.m_localPlayer != null ? TeamsAPI.GetTeamId(Player.m_localPlayer) ?? "" : "";
         var team = teamId.Length > 0 ? TeamsAPI.GetTeam(teamId) : null;
+        var first = _applied == "~";
         _onTarget = TeamWard.IsPowered(_area) ? 1f : 0f;
-        _captureTarget = TeamWard.CaptureProgress(_area);
         _captor = TeamWard.Captor(_area) ?? "";
-        if (_captor.Length == 0)
-            _captureTarget = 0f;
-        if (_applied == "~")
+        _captureTarget = _captor.Length == 0 ? 0f : TeamWard.CaptureProgress(_area);
+        if (first)
         {
             // first look at this ward: show its state, do not animate into it
             _on = _onTarget;
             _capture = _captureTarget;
         }
-        var captorTeam = _captor.Length > 0 ? TeamsAPI.GetTeam(_captor) : null;
-        var key = (team != null ? team.Id + team.Color + team.GlowColor + team.Icon + team.Logo + team.DisplayName + team.Figure : "") + "|" + (captorTeam != null ? captorTeam.Id + captorTeam.GlowColor + captorTeam.Color : "");
+        if (TeamWard.HasKit)
+            ApplyBase(TeamWard.TierOf(_area), animate: !first && Placed);
+        var key = team != null ? team.Id + team.Color + team.GlowColor + team.Icon + team.Logo + team.DisplayName + team.Figure : "";
         if (!force && key == _applied)
             return;
         _applied = key;
         _team = team;
-
-        if (HasModel)
+        if (TeamWard.HasKit)
             ApplyFigure(team?.Figure ?? WardFigures.Default);
-        PaintBody(team);
-        _paintedOn = -1f;   // repaint the animated parts with the new team
+        _painted = -1f;
         if (team == null)
         {
             if (_light != null) _light.enabled = false;
@@ -367,8 +530,6 @@ public sealed class TeamWardVisual : MonoBehaviour
             _light.range = 9f;
         }
         _light.color = glow;
-        _light.intensity = TeamsConfig.GlowIntensity * 1.6f * _on;
-        _light.enabled = TeamsConfig.ShowGlow && _on > 0.02f;
 
         if (_icon == null)
         {
@@ -401,101 +562,6 @@ public sealed class TeamWardVisual : MonoBehaviour
         }
         _label.text = team.DisplayName;
         _label.color = TeamsConfig.ShowNameColor ? color : Color.white;
-    }
-
-    /// <summary>The stone and the (always static) vanilla pieces: obsidian body, team rune glow. Neutral wards keep the vanilla glow.</summary>
-    void PaintBody(TeamDefinition? team)
-    {
-        var block = new MaterialPropertyBlock();
-        foreach (var r in GetComponentsInChildren<Renderer>(true))
-        {
-            if (r is not MeshRenderer)
-                continue;
-            var n = r.gameObject.name;
-            if (n.StartsWith("shard_") || n.StartsWith("halo_") || n.StartsWith("rune_"))
-                continue; // the animated parts are painted by PaintLive
-            var mats = r.sharedMaterials;
-            for (var i = 0; i < mats.Length; i++)
-            {
-                var m = mats[i];
-                if (m == null)
-                    continue;
-                var name = m.name;
-                block.Clear();
-                if (name.Contains("OdenGlow"))
-                {
-                    if (team == null || !m.HasProperty(EmissionId))
-                    {
-                        r.SetPropertyBlock(null, i);
-                        continue;
-                    }
-                    block.SetColor(EmissionId, TeamIcons.ParseColor(team.EffectiveGlowColor()) * EmissionBoost * GlowLevel(n));
-                    r.SetPropertyBlock(block, i);
-                }
-                else if (name.Contains("Oden_mat") && m.HasProperty(ColorId))
-                {
-                    block.SetColor(ColorId, Obsidian);
-                    r.SetPropertyBlock(block, i);
-                }
-            }
-        }
-    }
-
-    float GlowLevel(string partName) => IsFigureGlow(partName) ? 0.12f + 0.88f * _on : 1f;
-
-    /// <summary>The moving parts: team-colored crystals, rune ring brightness and the capture sweep. Runs when power or capture changes.</summary>
-    void PaintLive()
-    {
-        _paintedOn = _on;
-        _paintedCapture = _capture;
-        var block = new MaterialPropertyBlock();
-        var team = _team;
-        var glow = team != null ? TeamIcons.ParseColor(team.EffectiveGlowColor()) : new Color(0.55f, 0.75f, 1f);
-        var color = team != null ? TeamIcons.ParseColor(team.Color) : new Color(0.5f, 0.55f, 0.65f);
-        var captorTeam = _captor.Length > 0 ? TeamsAPI.GetTeam(_captor) : null;
-        var captorGlow = captorTeam != null ? TeamIcons.ParseColor(captorTeam.EffectiveGlowColor()) : glow;
-
-        void Stone(Part p, Color c)
-        {
-            if (p.StoneSlot < 0)
-                return;
-            block.Clear();
-            block.SetColor(ColorId, c);
-            p.R.SetPropertyBlock(block, p.StoneSlot);
-        }
-
-        void Glow(Part p, Color emission)
-        {
-            if (p.GlowSlot < 0)
-                return;
-            block.Clear();
-            block.SetColor(EmissionId, emission);
-            p.R.SetPropertyBlock(block, p.GlowSlot);
-        }
-
-        // the stone's own rune glow dims with power (its team tint is in PaintBody)
-        foreach (var s in _stone)
-            if (IsFigureGlow(s.R.gameObject.name) && team != null)
-                Glow(s, glow * EmissionBoost * (0.12f + 0.88f * _on));
-
-        foreach (var s in _shards)
-        {
-            Stone(s, color * Mathf.Lerp(0.30f, 0.62f, _on));
-            Glow(s, glow * EmissionBoost * (0.15f + 0.85f * _on));
-        }
-        foreach (var h in _halos)
-        {
-            Stone(h, color * 0.8f);
-            Glow(h, glow * EmissionBoost);
-        }
-        var count = Mathf.Max(1, _runes.Count);
-        foreach (var r in _runes)
-        {
-            var baseLevel = 0.05f + 0.85f * _on;
-            var fill = Mathf.Clamp01(_capture * count - r.Order);
-            var emission = Color.Lerp(glow * baseLevel, captorGlow * Mathf.Max(baseLevel, 0.5f + 0.5f * _on), fill) * EmissionBoost;
-            Glow(r, emission);
-            Stone(r, Obsidian);
-        }
+        PlaceFigure();      // the label and icon float above whatever stands here
     }
 }

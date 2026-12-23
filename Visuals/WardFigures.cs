@@ -5,9 +5,9 @@ using UnityEngine;
 namespace DrakesServerTeams;
 
 /// <summary>
-/// The figure in the middle of a Team Ward: the original guard stone, or a low-poly stone animal made in Blender (Models/make_team_figures.py).
-/// Every figure is one mesh with the ward's stone material and its glow material (the eyes), so the obsidian look, the team glow and the
-/// power dimming work on all of them. A team picks its figure with <c>teams setfigure</c> or the admin window (TeamDefinition.Figure).
+/// The figure in the middle of a Team Ward: the original guard stone (read from the game, nothing shipped), or one made in Blender in the same
+/// style (wolf and dragon: Models/make_ward_kit.py; stag: Models/make_team_figures.py). Parts: figure_* the carved stone, glow_* the light in its
+/// channels, plug_* the stone that fills them while the ward is off. A figure stands on any base (<see cref="WardBases"/>). A team picks its figure with <c>teams setfigure</c> or the admin window (TeamDefinition.Figure).
 /// </summary>
 public static class WardFigures
 {
@@ -19,11 +19,49 @@ public static class WardFigures
     /// <summary>Figures borrowed from the game's own statues (decorations in the Hammer's Statues tab): read from the prefab at runtime, nothing is shipped.</summary>
     static readonly Dictionary<string, string> Borrowed = new() { ["freya"] = "StatueFreya", ["thor"] = "StatueThor" };
 
-    const float PlinthTop = 0.21f;
-    const float MaxHeight = 1.9f;   // the halos orbit above the figure
-    const float MaxWidth = 1.3f;    // stays inside the plinth
+        const float MaxHeight = 1.9f;   // the halos orbit above the figure
+    const float MaxWidth = 1.3f;    // stays inside the capture ring
 
     static readonly Dictionary<string, List<GlbModel.ModelPart>> Cache = new();
+
+    /// <summary>The guard stone's own meshes, noted from the vanilla prefab when the Team Ward is registered.</summary>
+    internal static readonly List<(string Name, Mesh Mesh, Material[] Materials, Matrix4x4 Place)> Vanilla = new();
+
+    /// <summary>How far below its origin a figure's feet are (the stag was modelled standing on the first ward's plinth).</summary>
+    static float FeetAt(string id) => id == "stag" ? 0.21f : 0f;
+
+    /// <summary>One model part as a child object, wearing the game's materials.</summary>
+    internal static GameObject AddPart(GlbModel.ModelPart part, Transform parent, int layer)
+    {
+        var slots = new Material[part.Materials.Length];
+        for (var i = 0; i < slots.Length; i++)
+            slots[i] = WardBases.MaterialFor(part.Materials[i].name)!;
+        var go = new GameObject(part.Name) { layer = layer };
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = part.Position;
+        go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterials = slots;
+        return go;
+    }
+
+    static GameObject? BuildVanilla(Transform ward)
+    {
+        if (Vanilla.Count == 0)
+            return null;
+        var holder = new GameObject("figure_stone_holder");
+        holder.transform.SetParent(ward, false);
+        foreach (var v in Vanilla)
+        {
+            var go = new GameObject(v.Name) { layer = ward.gameObject.layer };
+            go.transform.SetParent(holder.transform, false);
+            go.transform.localPosition = v.Place.GetColumn(3);
+            go.transform.localRotation = v.Place.rotation;
+            go.transform.localScale = v.Place.lossyScale;
+            go.AddComponent<MeshFilter>().sharedMesh = v.Mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials = v.Materials;
+        }
+        return holder;
+    }
 
     /// <summary>The figure name in lower case; anything unknown is the original stone.</summary>
     public static string Normalize(string? id)
@@ -43,9 +81,9 @@ public static class WardFigures
         id = Normalize(id);
         if (Borrowed.TryGetValue(id, out var prefabName))
             return BuildBorrowed(ward, id, prefabName);
-        var stone = TeamWard.StoneMaterial;
-        var glow = TeamWard.GlowMaterial;
-        if (stone == null || glow == null)
+        if (id == Default)
+            return BuildVanilla(ward);
+        if (TeamWard.StoneMaterial == null || TeamWard.GlowMaterial == null)
             return null;
         if (!Cache.TryGetValue(id, out var parts))
         {
@@ -59,16 +97,7 @@ public static class WardFigures
         var holder = new GameObject("figure_" + id + "_holder");
         holder.transform.SetParent(ward, false);
         foreach (var part in parts)
-        {
-            var slots = new Material[part.Materials.Length];
-            for (var i = 0; i < slots.Length; i++)
-                slots[i] = part.Materials[i].name.Contains("Glow") ? glow : stone;
-            var go = new GameObject(part.Name);
-            go.transform.SetParent(holder.transform, false);
-            go.transform.localPosition = part.Position;
-            go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials = slots;
-        }
+            AddPart(part, holder.transform, ward.gameObject.layer).transform.localPosition += Vector3.down * FeetAt(id);
         return holder;
     }
 
@@ -123,8 +152,8 @@ public static class WardFigures
         }
         var scale = Mathf.Min(1f, MaxHeight / Mathf.Max(0.01f, bounds.size.y), MaxWidth / Mathf.Max(0.01f, Mathf.Max(bounds.size.x, bounds.size.z)));
         holder.transform.localScale = Vector3.one * scale;
-        // stand it on the plinth, centred
-        holder.transform.localPosition = new Vector3(-bounds.center.x * scale, PlinthTop - bounds.min.y * scale, -bounds.center.z * scale);
+        // feet on the ground, centred
+        holder.transform.localPosition = new Vector3(-bounds.center.x * scale, -bounds.min.y * scale, -bounds.center.z * scale);
         return holder;
     }
 
