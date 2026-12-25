@@ -13,6 +13,10 @@ on:
 permissions:
   contents: write
 
+env:
+  LIBS_REF: ef9be224e6ee8abd233a101e660bef73aaa1c031
+  FORGE_REF: f0eef949907ea0d42da50dc4da6095b558ccce5c
+
 jobs:
   build-and-release:
     # ubuntu-22.04: mono-complete + nuget are pre-installed.
@@ -72,32 +76,27 @@ jobs:
       #    ci_valheim/valheim_Data/Managed/          <- CorlibPath
       #      publicized_assemblies/                  <- PublicizedAssembliesPath
       #    ci_valheim/BepInEx/core/                  <- BepInExPath
-      # Compile reference for DrakeModsLibs: the exact version this mod depends on, from Hexium.
-      - name: Fetch DrakeModsLibs reference DLL
-        run: |
-          LIBS_DEP=$(grep -oE 'DrakeMods-DrakeModsLibs-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' mod.package.props | head -1)
-          LIBS_VER="${LIBS_DEP#DrakeMods-DrakeModsLibs-}"
-          if [ -z "$LIBS_VER" ]; then
-            echo "::error::Could not parse DrakeMods-DrakeModsLibs version from mod.package.props" >&2
-            exit 1
-          fi
-          echo "Resolving DrakeModsLibs $LIBS_VER on Hexium"
-          URL=$(curl -fsSL "https://valheim.hexium.gg/api/experimental/package/DrakeMods/DrakeModsLibs/${LIBS_VER}/" | jq -r '.download_url // empty')
-          if [ -z "$URL" ]; then
-            echo "::error::DrakeModsLibs ${LIBS_VER} is not on Hexium. Publish it first." >&2
-            exit 1
-          fi
-          curl -fsSL "$URL" -o /tmp/drakemodslibs.zip
-          mkdir -p ci_libs /tmp/drakemodslibs
-          unzip -qo /tmp/drakemodslibs.zip -d /tmp/drakemodslibs
-          DLL=$(find /tmp/drakemodslibs -name 'DrakeModsLibs.dll' | head -1)
-          if [ -z "$DLL" ]; then
-            echo "::error::DrakeModsLibs.dll missing from Hexium zip" >&2
-            find /tmp/drakemodslibs -type f >&2
-            exit 1
-          fi
-          cp "$DLL" ci_libs/DrakeModsLibs.dll
-          echo "WORKSHOP_LIBS_DLL=$(pwd)/ci_libs/DrakeModsLibs.dll" >> "$GITHUB_ENV"
+      # Parts of two other DrakeMods repos are compiled into this DLL (players install nothing extra): DrakeModsLibs' UI and
+      # config sync, and Drakes Asset Forge's content API. Pinned to a commit; raise LIBS_REF / FORGE_REF to take a newer one.
+      - name: Checkout DrakeModsLibs (UI and Sync modules)
+        uses: actions/checkout@v4
+        with:
+          repository: drakethos/DrakesWorkshopLibs
+          ref: ${{ env.LIBS_REF }}
+          path: libs
+
+      - name: Checkout DrakesAssetForge (content API)
+        uses: actions/checkout@v4
+        with:
+          repository: drakethos/DrakesAssetForge
+          ref: ${{ env.FORGE_REF }}
+          path: forge
+
+      - name: Restore the merge tool the Libs modules use
+        run: nuget install ILRepack.Lib.MSBuild.Task -Version 2.0.43 -OutputDirectory libs/packages
+
+      - name: Models are baked
+        run: python3 Models/bake_bundle.py --check
 
       - name: Stage game DLLs from Pfhoenix package
         run: |
@@ -143,7 +142,8 @@ jobs:
             /p:BepInExPath="$CI_ROOT/BepInEx" \
             /p:CorlibPath="$MANAGED" \
             /p:PublicizedAssembliesPath="$MANAGED/publicized_assemblies" \
-            /p:WorkshopLibsDll="${WORKSHOP_LIBS_DLL}" \
+            /p:DrakeModsLibsGraftTargets="${{ github.workspace }}/libs/Modules/DrakeModsLibs.Graft.targets" \
+            /p:DrakesForgeContentTargets="${{ github.workspace }}/forge/Forge/Embed/DrakesForge.Content.targets" \
             /p:Version="${{ steps.ver.outputs.version }}" \
             /t:Build \
             /v:minimal
@@ -228,7 +228,7 @@ jobs:
             echo "## Install"
             echo "- **Hexium:** https://valheim.hexium.gg/mods/DrakeMods/DrakesServerTeams (dependencies install automatically)."
             echo "- **Zip below:** use your mod manager's \"Import local mod\" (Gale, r2modman), or extract into \`BepInEx/plugins/DrakeMods-DrakesServerTeams/\`."
-            echo "- Install on the server **and** every client (it is network-checked). Needs BepInEx and Jotunn only."
+            echo "- Install on the server **and** every client (it is network-checked). Needs BepInEx only."
             echo
             echo "---"
             echo "Full history: [CHANGELOG.md](https://github.com/${REPO}/blob/${TAG}/CHANGELOG.md) | How to use it: [README](https://github.com/${REPO}/blob/${TAG}/README.md)"

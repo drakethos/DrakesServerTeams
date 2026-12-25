@@ -16,7 +16,7 @@ public static class WardBases
     /// <summary>Height of each base's top, where the figure stands (TOPS in make_ward_kit.py).</summary>
     static readonly float[] Tops = { 0f, 0.20f, 0.38f, 0.58f };
 
-    static readonly Dictionary<int, List<GlbModel.ModelPart>> Cache = new();
+    static readonly Dictionary<int, List<ModelBundle.ModelPart>> Cache = new();
 
     public static float Top(int tier) => Tops[Mathf.Clamp(tier, 1, MaxTier)];
 
@@ -54,7 +54,7 @@ public static class WardBases
         tier = Mathf.Clamp(tier, 1, MaxTier);
         if (!Cache.TryGetValue(tier, out var parts))
         {
-            if (!GlbModel.TryLoadParts("base_" + tier, out parts, out var error))
+            if (!ModelBundle.TryLoadParts("base_" + tier, out parts, out var error))
             {
                 TeamsNet.Warn($"Ward base {tier} not loaded ({error}).");
                 return null;

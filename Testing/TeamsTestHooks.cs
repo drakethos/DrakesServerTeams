@@ -1,3 +1,4 @@
+using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -839,7 +840,7 @@ internal static class TeamsTestHooks
         }
         string Eff(string label, GameObject? g) => g == null ? label + " none" : $"{label} {g.name}{(g.activeSelf ? "+" : "-")}";
         parts.Add(Eff("enabledEffect", area.m_enabledEffect) + ", " + Eff("flashEffect", area.m_flashEffect.ToString() == "null" ? null : null) + ", " + Eff("areaMarker", area.m_areaMarker != null ? area.m_areaMarker.gameObject : null)
-                  + $", enabledFlag {area.GetComponent<ZNetView>()?.GetZDO()?.GetBool("enabled", false)}, IsEnabled {area.IsEnabled()}");
+                  + $", enabledFlag {area.GetComponent<ZNetView>()?.GetZDO()?.GetBool("enabled", false)}, IsEnabled {AccessTools.Method(typeof(PrivateArea), "IsEnabled").Invoke(area, null)}");
         foreach (var l in area.GetComponentsInChildren<Light>(true))
             parts.Add($"LIGHT {l.name} enabled {l.enabled} color {l.color} intensity {l.intensity:0.00} range {l.range:0.0} pos {l.transform.localPosition:F2}");
         return string.Join(" | ", parts);

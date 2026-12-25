@@ -1,18 +1,15 @@
 using BepInEx;
 using HarmonyLib;
-using Jotunn;
-using Jotunn.Managers;
-using Jotunn.Utils;
+using DrakesForge.Runtime;
 
 namespace DrakesServerTeams;
 
 // GUID / ModName / Version come from the generated ModInfo.g.cs (ModInfoClass in mod.package.props),
-// like the other DrakeMods plugins. No DrakeModsLibs dependency in Phase 1.
+// like the other DrakeMods plugins. BepInEx is all a player needs: the parts of DrakeModsLibs and Drakes Asset Forge it uses are
+// compiled into this DLL.
 [BepInPlugin(GUID, ModName, Version)]
-[BepInDependency(Main.ModGuid)]
 [BepInDependency("com.drakemods.testlab", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.drakemods.libs", BepInDependency.DependencyFlags.SoftDependency)]
-[NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
 public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
 {
     const float FlushIntervalSeconds = 30f;
@@ -32,13 +29,15 @@ public partial class DrakesServerTeamsPlugin : BaseUnityPlugin
     void Awake()
     {
         Instance = this;
-        TeamsConfig.Bind(Config);
+        ForgeContent.Init();
+        TeamsConfig.Bind(Config, Logger);
         PieceTeams.Init(Logger);
         TeamWard.Register();
         TeamBanners.Register();
         TeamsNet.Init(this, Logger);
-        CommandManager.Instance.AddConsoleCommand(new TeamsCommand());
+        ForgeContent.AddCommand(new TeamsCommand());
 
+        _harmony.PatchAll(typeof(RegisterRpcPatch));
         _harmony.PatchAll(typeof(PlayerSpawnPatch));
         _harmony.PatchAll(typeof(TeamSpawnPatch));
         foreach (var t in new[] { typeof(PlayerGlowPatch), typeof(NameplatePatch), typeof(GraveSetupPatch), typeof(GraveAwakePatch), typeof(GraveHoverPatch), typeof(CreateTombStonePatch), typeof(MoveToGravePatch),

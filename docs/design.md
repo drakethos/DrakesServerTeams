@@ -34,7 +34,7 @@ Out of process. Teams emits events and accepts server-side commands (optional lo
 Smoothbrain Guilds API (v1.1.x) allows `CreateGuild`, `AddPlayerToGuild`, `RemovePlayerFromGuild`, join/leave events and `Get/SetCustomData`. Gaps: no closed-guild flag, `CreateGuild` needs a leader. Mirror only for free friendly-fire, colors and map markers for third-party mods; core never depends on it. Calls isolated in one class behind a soft dependency.
 
 ## Conventions followed (from DrakeModsLibs)
-- **Libs is not a dependency (changed from the original brief).** Phase 1 used only `DrakeConfigSync`, one HUD-message call and an empty CompatHost, so config now syncs through Jotunn (`IsAdminOnly`) and messages use `MessageHud`. If Libs is needed later (LockSmith/RenameIt adapters), it comes in as a **soft dependency** isolated in one class, and no UI from Libs is needed: Teams has no UI beyond console commands.
+- **BepInEx is the only dependency (since 0.3.0).** Compiled into the DLL instead: DrakeModsLibs' `UI` and `Sync` modules (`DrakeLibsModules` in `mod.package.props`; `UkWindow`, `DrakeConfigSync` on ServerSync, which also requires the mod on both sides) and Drakes Asset Forge's content API (`ForgeContent`: pieces, items, console commands). CI pins both repos (`LIBS_REF`, `FORGE_REF`). Before that config synced through Jotunn (`IsAdminOnly`); messages use `MessageHud`. If Libs is needed later (LockSmith/RenameIt adapters), it comes in as a **soft dependency** isolated in one class, and no UI from Libs is needed: Teams has no UI beyond console commands.
 - One `CompatHost` per plugin GUID; soft deps never hard-required.
 - Features stay dormant until used; no always-on patches for unused features.
 - Version policy: `Vahleim/Mod/CLAUDE.md`: never change a version number unless the owner asks.
@@ -45,10 +45,10 @@ Smoothbrain Guilds API (v1.1.x) allows `CreateGuild`, `AddPlayerToGuild`, `Remov
 - Does attaching a model to the player visuals work cleanly (banner)? Needs decompile check.
 
 ## Phase 1 status (0.1.0): implemented
-Files: `Core/` (definitions, registry, JSON store), `Config/TeamsConfig.cs`, `Net/` (one Jotunn RPC, peer identity, admin commands, client state), `Commands/TeamsCommand.cs`, `Patches/PlayerSpawnPatch.cs`, `Api/TeamsAPI.cs`.
+Files: `Core/` (definitions, registry, JSON store), `Config/TeamsConfig.cs`, `Net/` (one routed RPC, peer identity, admin commands, client state), `Commands/TeamsCommand.cs`, `Patches/PlayerSpawnPatch.cs`, `Api/TeamsAPI.cs`.
 
 Decisions made while building it (change them here if wrong):
-- **Two files.** `teams.json` (definitions, admin-edited, no personal data) and `members.json` (character ID, team ID, last-seen date). Unity `JsonUtility`, no extra JSON dependency.
+- **Two files.** `teams.json` (definitions, admin-edited, no personal data) and `members.json` (character ID, team ID, last-seen date). Read and written by the mod's own `Core/Json.cs`, by public field.
 - **`Locked` means the player cannot leave on their own.** Admin commands and the API (`TryAssign`) always work, they ignore `Joinable` and `Locked`. `Joinable` only limits self-service.
 - **Assignment modes:** `AdminOnly` (default), `PlayerChoice`, `AutoBalance`. "New character" = no stored entry. There is no character-creation screen hook in v1: the first spawn is the moment, because the character ID only exists once the player's ZDO does.
 - **Identity is read server-side from the sender's player ZDO**, never from the message, so a client cannot claim another character's ID.
@@ -113,7 +113,7 @@ Console stays the base; a command (e.g. `teams admin`) can also open a GUI for a
 - Synced admin settings (section `4 Visuals`): TeamNameColor, TeamIcon, TeamGlow, TeamGlowRange, TeamGraveMarker. All client-side display only (a modified client can fake its own look; nothing is enforced by it).
 
 ## Team Ward (owner brief 2026-10-26; Phase 5), plan
-A custom ward ("Team Ward") for team play and later capture-the-flag. Built at runtime from vanilla `guard_stone` (Jotunn clone + material swap, no art shipped, no AssetForge dependency; same recipe idea as AssetForge's "drakesis_guard_stone" with the obsidian material).
+A custom ward ("Team Ward") for team play and later capture-the-flag. Built at runtime from vanilla `guard_stone` (clone + material swap, no art shipped; same recipe idea as AssetForge's "drakesis_guard_stone" with the obsidian material).
 
 **Look.** Obsidian material instead of the gold/dwarf one so it cannot be mistaken for a normal ward. Rune glow and a point light in the owning team's glow color, team label (name in team color + icon) floating above it, like players and graves.
 
@@ -180,5 +180,5 @@ All meshes are modelled and UV-mapped in Blender (`Forge/` folder with the `.ble
 Each takes the owning team's logo and colors from the server-signed piece team stamp, like the Team Ward.
 
 ### Decisions (owner, 2026-10-30)
-- **Model loader: Teams carries its own small glTF reader** (stays standalone; no Libs needed for banners and flags).
+- **Models: one Unity asset bundle** (since 0.3.0). `Models/bake_bundle.py` bakes every `Models/*.glb` with Drakes Asset Forge into `Models/models.bundle`, embedded in the DLL and read by `Visuals/ModelBundle.cs`. Run it after changing a model; CI fails when the bundle is out of date. Before that Teams read the glTF files itself.
 - **Imported logo icons: read from the icons folder on every client** (a modpack ships the folder). Players missing a file see the default shield. Server-sent logos stay a later option.

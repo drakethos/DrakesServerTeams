@@ -6,12 +6,12 @@ Part of DrakeMods.
 **Teams** are server-wide sides (this mod). **Guilds** are player-formed (Smoothbrain Guilds). **Groups** are parties (Smoothbrain Groups). This mod does not replace or patch either.
 
 > [!WARNING]
-> ### ⚠️ 0.2.0: still an early version, tested on a real dedicated server with two real players, never on a busy one
-> 0.2.0 has no code change from the last beta. What changed is how it was tested: on a real dedicated server with two real players (joining teams, and reading each other's team), not only in one test world with simulated players. Auto-balance, piece-team stamps, the Team Ward against a real second player, spawn points and death rules have not yet been checked that way. Expect bugs and rough edges.
+> ### ⚠️ 0.3.0 beta: new wards, banners and admin window, tested in one test world only
+> 0.2.0 was tested on a real dedicated server with two real players (joining teams, and reading each other's team). This beta changes how the mod talks to the server and no longer needs Jotunn, and has so far only been tested in one test world with simulated players. Expect bugs and rough edges.
 >
 > **Use it at your own risk.**
 > - **Back up your world and your characters before installing** (the `worlds_local` folder and your character files), and do not try it first on a world you cannot afford to lose.
-> - It must be on the server **and** every client (it is network-checked), so everyone needs the same version.
+> - It must be on the server **and** every client (it is network-checked), so everyone needs the same version (0.3.x with 0.3.x).
 > - Teams, members and Team Wards are saved in the world and in the mod's own files (`BepInEx/config/DrakeMods.ServerTeams/`). Removing the mod later leaves Team Wards behind as unknown pieces.
 > - Please report problems with your `LogOutput.log` on the [GitHub issues](https://github.com/drakethos/DrakesServerTeams/issues) page.
 
@@ -34,7 +34,7 @@ More pictures: [gallery](https://github.com/drakethos/DrakesServerTeams/blob/mai
 
 ## Setup
 
-Install on the server and on every client (it is network-checked). Needs BepInEx, Jotunn and **DrakeModsLibs 1.0.5 or newer** (the admin window and the team picker use its shared DrakeMods window).
+Install on the server and on every client (it is network-checked). Needs only BepInEx.
 
 On first start the server writes `BepInEx/config/DrakeMods.ServerTeams/teams.json`:
 

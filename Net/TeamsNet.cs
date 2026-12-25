@@ -5,14 +5,13 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using BepInEx.Logging;
-using Jotunn.Entities;
-using Jotunn.Managers;
+using HarmonyLib;
 using UnityEngine;
 
 namespace DrakesServerTeams;
 
 /// <summary>
-/// One Jotunn custom RPC carries everything. Client to server: hello, choose, admin command.
+/// One routed RPC carries everything. Client to server: hello, choose, admin command.
 /// Server to client: state (own team + team display data), message. The server decides everything.
 /// </summary>
 public static class TeamsNet
@@ -30,7 +29,7 @@ public static class TeamsNet
         Teleport = 12,
     }
 
-    static CustomRPC _rpc = null!;
+    static ZRoutedRpc? _registeredOn;
     static ManualLogSource _log = null!;
     static MonoBehaviour _host = null!;
     static Coroutine? _hello;
@@ -43,12 +42,22 @@ public static class TeamsNet
     {
         _host = host;
         _log = log;
-        // Same handler both ways: it checks which side it is running on.
-        _rpc = NetworkManager.Instance.AddRPC(RpcName, Receive, Receive);
         TeamRegistry.Instance.SetLog(log);
         TeamRegistry.Instance.Changed += OnServerTeamChanged;
         TeamRegistry.Instance.DefinitionsChanged += BroadcastState;
     }
+
+    /// <summary>Every world has its own <see cref="ZRoutedRpc"/>. Same handler both ways: it checks which side it is running on.</summary>
+    internal static void RegisterRpc()
+    {
+        var rpc = ZRoutedRpc.instance;
+        if (rpc == null || rpc == _registeredOn)
+            return;
+        _registeredOn = rpc;
+        rpc.Register<ZPackage>(RpcName, Receive);
+    }
+
+    static void Send(long target, ZPackage pkg) => ZRoutedRpc.instance?.InvokeRoutedRPC(target, RpcName, pkg);
 
     // ---- client side ----------------------------------------------------------------------------------
 
@@ -123,12 +132,12 @@ public static class TeamsNet
         var pkg = new ZPackage();
         pkg.Write((int)op);
         fill?.Invoke(pkg);
-        _rpc.SendPackage(PeerIdentity.ServerPeerId(), pkg);
+        Send(PeerIdentity.ServerPeerId(), pkg);
     }
 
     // ---- receive (both sides) -------------------------------------------------------------------------
 
-    static IEnumerator Receive(long sender, ZPackage pkg)
+    static void Receive(long sender, ZPackage pkg)
     {
         try
         {
@@ -147,7 +156,6 @@ public static class TeamsNet
         {
             _log.LogWarning($"Bad packet: {ex.Message}");
         }
-        yield break;
     }
 
     static void HandleOnClient(Op op, ZPackage pkg)
@@ -402,7 +410,7 @@ public static class TeamsNet
         pkg.Write(point.x);
         pkg.Write(point.y);
         pkg.Write(point.z);
-        _rpc.SendPackage(target, pkg);
+        Send(target, pkg);
     }
 
     /// <summary>Server: every connected player gets the current team list again (a team definition changed).</summary>
@@ -422,7 +430,7 @@ public static class TeamsNet
         var pkg = new ZPackage();
         pkg.Write((int)Op.State);
         pkg.Write(false);
-        _rpc.SendPackage(target, pkg);
+        Send(target, pkg);
     }
 
     /// <summary>
@@ -492,7 +500,7 @@ public static class TeamsNet
         pkg.Write(rules.EnemyLootPercent);
         pkg.Write(DeathRulesState.Join(rules.Keep));
         pkg.Write(DeathRulesState.Join(rules.EnemyLootable));
-        _rpc.SendPackage(target, pkg);
+        Send(target, pkg);
     }
 
     public static void SendMessage(long target, string text)
@@ -500,6 +508,13 @@ public static class TeamsNet
         var pkg = new ZPackage();
         pkg.Write((int)Op.Message);
         pkg.Write(text);
-        _rpc.SendPackage(target, pkg);
+        Send(target, pkg);
     }
+}
+
+/// <summary>A world starts (server, host or client): listen for our messages on its new connection.</summary>
+[HarmonyPatch(typeof(Game), "Start")]
+static class RegisterRpcPatch
+{
+    static void Postfix() => TeamsNet.RegisterRpc();
 }

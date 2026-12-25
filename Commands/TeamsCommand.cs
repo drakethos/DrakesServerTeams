@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Jotunn.Entities;
+using DrakesForge.Runtime;
 
 namespace DrakesServerTeams;
 
 /// <summary>Console command (F5). Everything goes to the server, which decides; this only asks and prints.</summary>
-public sealed class TeamsCommand : ConsoleCommand
+internal sealed class TeamsCommand : ForgeCommand
 {
     public override string Name => "teams";
 

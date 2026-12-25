@@ -1,20 +1,19 @@
 <Project>
-  <!-- Needs DrakeModsLibs: the admin window and team picker use its shared window (UkWindow). -->
+  <!-- DrakeModsLibs' UI (UkWindow) and config sync are compiled into the DLL (DrakeLibsModules), so players only need BepInEx. -->
   <PropertyGroup>
     <ThunderstoreName>DrakesServerTeams</ThunderstoreName>
     <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
     <RootNamespace>DrakesServerTeams</RootNamespace>
     <AssemblyName>DrakesServerTeams</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0-beta.1</Version>
     <BepInPluginName>DrakesServerTeams</BepInPluginName>
     <BepInGuid>com.drakemods.serverteams</BepInGuid>
     <ModInfoClass>DrakesServerTeamsPlugin</ModInfoClass>
-    <Description>Server-wide teams for Valheim: team colors, icons, glow and graves, per-team spawn points, an admin panel, and a Team Ward. Early version, now tested on a real dedicated server. Back up your world and characters.</Description>
-    <DrakeLibsModules>UI</DrakeLibsModules>
+    <Description>Server-wide teams for Valheim: team colors, icons, glow and graves, per-team spawn points, banners, an admin panel, and Team Wards with carved figures. BETA. Back up your world and characters.</Description>
+    <DrakeLibsModules>UI;Sync</DrakeLibsModules>
     <WebsiteUrl>https://github.com/drakethos/DrakesServerTeams</WebsiteUrl>
   </PropertyGroup>
   <ItemGroup>
     <ThunderstoreDependency Include="denikson-BepInExPack_Valheim-5.4.2351" />
-    <ThunderstoreDependency Include="ValheimModding-Jotunn-2.30.2" />
   </ItemGroup>
 </Project>

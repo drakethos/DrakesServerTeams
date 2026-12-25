@@ -8,7 +8,7 @@ namespace DrakesServerTeams;
 
 /// <summary>
 /// Reads and writes the two flat JSON files next to the BepInEx config. Server only.
-/// Uses Jotunn's SimpleJson: Unity's JsonUtility writes "{}" for types in a plugin assembly loaded at runtime.
+/// See <see cref="Json"/> for the format.
 /// </summary>
 public static class TeamStore
 {
@@ -64,7 +64,7 @@ public static class TeamStore
         {
             if (!File.Exists(path))
                 return null;
-            return SimpleJson.SimpleJson.DeserializeObject<T>(File.ReadAllText(path));
+            return Json.Read<T>(File.ReadAllText(path));
         }
         catch (Exception ex)
         {
@@ -81,7 +81,7 @@ public static class TeamStore
         {
             Directory.CreateDirectory(Folder);
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, Indent(SimpleJson.SimpleJson.SerializeObject(data!)));
+            File.WriteAllText(tmp, Indent(Json.Write(data)));
             if (File.Exists(path))
                 File.Delete(path);
             File.Move(tmp, path);

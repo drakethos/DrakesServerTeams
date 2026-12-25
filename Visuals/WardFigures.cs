@@ -16,13 +16,13 @@ public static class WardFigures
     /// <summary>The figures a team can choose, in the order the admin window shows them.</summary>
     public static readonly string[] Ids = { "odin", "wolf", "dragon", "raven", "stag", "bear", "serpent", "stone" };
 
-    static readonly Dictionary<string, List<GlbModel.ModelPart>> Cache = new();
+    static readonly Dictionary<string, List<ModelBundle.ModelPart>> Cache = new();
 
     /// <summary>The guard stone's own meshes, noted from the vanilla prefab when the Team Ward is registered.</summary>
     internal static readonly List<(string Name, Mesh Mesh, Material[] Materials, Matrix4x4 Place)> Vanilla = new();
 
     /// <summary>One model part as a child object, wearing the game's materials.</summary>
-    internal static GameObject AddPart(GlbModel.ModelPart part, Transform parent, int layer)
+    internal static GameObject AddPart(ModelBundle.ModelPart part, Transform parent, int layer)
     {
         var slots = new Material[part.Materials.Length];
         for (var i = 0; i < slots.Length; i++)
@@ -76,7 +76,7 @@ public static class WardFigures
             return null;
         if (!Cache.TryGetValue(id, out var parts))
         {
-            if (!GlbModel.TryLoadParts("figure_" + id, out parts, out var error))
+            if (!ModelBundle.TryLoadParts("figure_" + id, out parts, out var error))
             {
                 TeamsNet.Warn($"Ward figure '{id}' not loaded ({error}).");
                 return null;

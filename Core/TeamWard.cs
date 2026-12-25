@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
-using Jotunn.Configs;
-using Jotunn.Entities;
-using Jotunn.Managers;
+using DrakesForge.Runtime;
 using UnityEngine;
 
 namespace DrakesServerTeams;
@@ -128,7 +126,7 @@ public static class TeamWard
             return false;
         if (ZNet.instance.IsServer() && !ZNet.instance.IsDedicated())
             return true; // the host
-        return SynchronizationManager.Instance != null && SynchronizationManager.Instance.PlayerIsAdmin;
+        return !ZNet.instance.IsServer() && ZNet.instance.LocalPlayerIsAdminOrHost(); // the server sends its admin list to clients
     }
 
     /// <summary>Is the protection for this kind on? Per ward value first, then the server's global setting.</summary>
@@ -209,10 +207,10 @@ public static class TeamWard
 
     static bool _registered;
 
-    /// <summary>Register the piece with Jotunn once the vanilla prefabs exist.</summary>
+    /// <summary>Register the piece once the vanilla prefabs exist.</summary>
     internal static void Register()
     {
-        PrefabManager.OnVanillaPrefabsAvailable += RegisterPiece;
+        ForgeContent.PrefabsAvailable += RegisterPiece;
     }
 
     /// <summary>The guard stone's own stone, and the light our channels wear (made from the game's rune glow).</summary>
@@ -280,13 +278,13 @@ public static class TeamWard
         if (_registered)
             return;
         _registered = true;
-        PrefabManager.OnVanillaPrefabsAvailable -= RegisterPiece;
+        ForgeContent.PrefabsAvailable -= RegisterPiece;
         try
         {
-            var clone = PrefabManager.Instance.CreateClonedPrefab(PrefabName, "guard_stone");
+            var clone = ForgeContent.ClonePrefab(PrefabName, "guard_stone") ?? throw new InvalidOperationException("the game's guard stone was not found");
             var piece = clone.GetComponent<Piece>();
-            piece.m_name = "$piece_drakesteamward";
-            piece.m_description = "$piece_drakesteamward_desc";
+            piece.m_name = Display;
+            piece.m_description = "A ward that belongs to a team. Its team is free to build and use what is inside; others are kept out.";
             var area = clone.GetComponent<PrivateArea>();
             area.m_name = Display;
             area.m_enabledByDefault = true;
@@ -294,17 +292,11 @@ public static class TeamWard
             ApplyModel(clone);
             clone.AddComponent<TeamWardVisual>();
 
-            LocalizationManager.Instance.GetLocalization().AddTranslation("English", new Dictionary<string, string>
-            {
-                ["piece_drakesteamward"] = Display,
-                ["piece_drakesteamward_desc"] = "A ward that belongs to a team. Its team is free to build and use what is inside; others are kept out.",
-            });
-
-            PieceManager.Instance.AddPiece(new CustomPiece(clone, false, new PieceConfig
+            ForgeContent.AddPiece(new ForgePiece(clone, new ForgePieceConfig
             {
                 PieceTable = "Hammer",
                 Category = "Misc",
-                Requirements = new RequirementConfig[0],
+                Requirements = new ForgeRequirement[0],
             }));
         }
         catch (Exception ex)

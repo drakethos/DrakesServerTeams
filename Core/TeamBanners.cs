@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
-using Jotunn.Configs;
-using Jotunn.Entities;
-using Jotunn.Managers;
+using DrakesForge.Runtime;
 using UnityEngine;
 
 namespace DrakesServerTeams;
 
 /// <summary>
-/// Team banners and flags: pieces built from the Blender models in <c>Models/</c> (embedded .glb, read by <see cref="GlbModel"/>).
+/// Team banners and flags: pieces built from the Blender models in <c>Models/</c> (see <see cref="ModelBundle"/>).
 /// The cloth carries the builder's team logo (see <see cref="TeamBannerVisual"/>). The team is the server-signed stamp every
 /// piece of this mod uses; a banner built by someone without a team is grey. Carry and capture mechanics are not here.
 /// </summary>
@@ -56,7 +54,7 @@ public static class TeamBanners
 
     internal static void Register()
     {
-        PrefabManager.OnVanillaPrefabsAvailable += RegisterAll;
+        ForgeContent.PrefabsAvailable += RegisterAll;
     }
 
     static void RegisterAll()
@@ -64,20 +62,18 @@ public static class TeamBanners
         if (_registered)
             return;
         _registered = true;
-        PrefabManager.OnVanillaPrefabsAvailable -= RegisterAll;
-        var strings = new Dictionary<string, string>();
+        ForgeContent.PrefabsAvailable -= RegisterAll;
         foreach (var def in Defs)
         {
             try
             {
-                RegisterOne(def, strings);
+                RegisterOne(def);
             }
             catch (Exception ex)
             {
                 TeamsNet.Warn($"{def.Display} could not be registered: {ex.Message}");
             }
         }
-        LocalizationManager.Instance.GetLocalization().AddTranslation("English", strings);
         try
         {
             RegisterCarry();
@@ -95,23 +91,23 @@ public static class TeamBanners
     /// </summary>
     static void RegisterCarry()
     {
-        if (!GlbModel.TryLoad("banner_carry", out var mesh, out var materials, out var error) || mesh == null)
+        if (!ModelBundle.TryLoad("banner_carry", out var mesh, out var materials, out var error) || mesh == null)
         {
             TeamsNet.Warn($"Carried banner: model not loaded ({error}).");
             return;
         }
-        var item = new CustomItem(Carry, "Torch", new ItemConfig
+        var item = new ForgeItem(Carry, "Torch", new ForgeItemConfig
         {
             Name = "Team Banner (carried)",
             Description = "A light banner pole that shows the logo of the team carrying it.",
             CraftingStation = "piece_workbench",
             Requirements = new[]
             {
-                new RequirementConfig("Wood", 4),
-                new RequirementConfig("LeatherScraps", 2),
+                new ForgeRequirement("Wood", 4),
+                new ForgeRequirement("LeatherScraps", 2),
             },
         });
-        var prefab = item.ItemPrefab;
+        var prefab = item.ItemPrefab ?? throw new InvalidOperationException("the game's Torch was not found");
 
         // out with the torch's flame, light and mesh
         // the torch's flame scripts point at the light and particles that are about to go
@@ -146,27 +142,21 @@ public static class TeamBanners
         var visual = model.AddComponent<CarriedBannerVisual>();
         visual.ClothShape = BannerTextures.Shape.Tall;
 
-        ItemManager.Instance.AddItem(item);
+        ForgeContent.AddItem(item);
     }
 
-    static void RegisterOne(Def def, Dictionary<string, string> strings)
+    static void RegisterOne(Def def)
     {
-        if (!GlbModel.TryLoad(def.Model, out var mesh, out var materials, out var error) || mesh == null)
+        if (!ModelBundle.TryLoad(def.Model, out var mesh, out var materials, out var error) || mesh == null)
         {
             TeamsNet.Warn($"{def.Display}: model {def.Model} not loaded ({error}).");
             return;
         }
 
-        var prefab = PrefabManager.Instance.CreateEmptyPrefab(def.Prefab, true);
+        var prefab = ForgeContent.CreateEmptyPrefab(def.Prefab);
         var view = prefab.GetComponent<ZNetView>();
         view.m_persistent = true;
         view.m_distant = false;
-
-        // Jotunn's empty prefab carries a placeholder box (mesh, renderer, collider) that draws with the game's error shader: remove it.
-        foreach (var c in prefab.GetComponents<Collider>())
-            UnityEngine.Object.DestroyImmediate(c);
-        UnityEngine.Object.DestroyImmediate(prefab.GetComponent<MeshRenderer>());
-        UnityEngine.Object.DestroyImmediate(prefab.GetComponent<MeshFilter>());
 
         var model = new GameObject("model");
         model.transform.SetParent(prefab.transform, false);
@@ -186,24 +176,21 @@ public static class TeamBanners
         visual.DisplayName = def.Display;
 
         var piece = prefab.AddComponent<Piece>();
-        piece.m_name = "$piece_" + def.Prefab.ToLowerInvariant();
-        piece.m_description = "$piece_" + def.Prefab.ToLowerInvariant() + "_desc";
+        piece.m_name = def.Display;
+        piece.m_description = def.Description;
         piece.m_groundOnly = def.GroundOnly;
         piece.m_clipEverything = !def.GroundOnly; // a wall banner is meant to sit against a wall
         piece.m_canBeRemoved = true;
         piece.m_icon = MakeIcon(def.Shape);
 
-        strings["piece_" + def.Prefab.ToLowerInvariant()] = def.Display;
-        strings["piece_" + def.Prefab.ToLowerInvariant() + "_desc"] = def.Description;
-
-        PieceManager.Instance.AddPiece(new CustomPiece(prefab, false, new PieceConfig
+        ForgeContent.AddPiece(new ForgePiece(prefab, new ForgePieceConfig
         {
             PieceTable = "Hammer",
             Category = "Misc",
             Requirements = new[]
             {
-                new RequirementConfig("Wood", def.Wood, 0, true),
-                new RequirementConfig("LeatherScraps", def.Leather, 0, true),
+                new ForgeRequirement("Wood", def.Wood, 0, true),
+                new ForgeRequirement("LeatherScraps", def.Leather, 0, true),
             },
         }));
     }

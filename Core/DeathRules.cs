@@ -23,7 +23,7 @@ public enum DeathRuleScope
 /// ENEMY LOOT: dropped on the ground where they died, so anyone (the enemy that killed them) can pick it up;
 /// GRAVE: everything else goes into the grave as usual.
 /// </summary>
-/// <remarks>Public fields on purpose: the file is read and written by field (Jotunn SimpleJson).</remarks>
+/// <remarks>Public fields on purpose: the file is read and written by field (see Json).</remarks>
 [Serializable]
 public sealed class DeathRules
 {
