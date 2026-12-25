@@ -138,7 +138,7 @@
       "args": {
         "ward": "w"
       },
-      "contains": "open 0.00|tier 2 rising|plugs 7/7",
+      "contains": "open 0.00|tier 2 rising|plugs 6/6",
       "label": "the base is rising with its light out"
     },
     {

@@ -5,30 +5,27 @@ using UnityEngine;
 namespace DrakesServerTeams;
 
 /// <summary>
-/// The figure in the middle of a Team Ward: the original guard stone (read from the game, nothing shipped), or one made in Blender in the same
-/// style (wolf and dragon: Models/make_ward_kit.py; stag: Models/make_team_figures.py). Parts: figure_* the carved stone, glow_* the light in its
+/// The figure in the middle of a Team Ward: one made in Blender in the style of the guard stone (Models/make_ward_kit.py), or the original
+/// guard stone itself (read from the game, nothing shipped). Parts: figure_* the carved stone, glow_* the light in its
 /// channels, plug_* the stone that fills them while the ward is off. A figure stands on any base (<see cref="WardBases"/>). A team picks its figure with <c>teams setfigure</c> or the admin window (TeamDefinition.Figure).
 /// </summary>
 public static class WardFigures
 {
-    public const string Default = "stone";
+    public const string Default = "odin";
 
     /// <summary>The figures a team can choose, in the order the admin window shows them.</summary>
-    public static readonly string[] Ids = { "stone", "wolf", "dragon", "stag", "freya", "thor" };
+    public static readonly string[] Ids = { "odin", "wolf", "dragon", "raven", "stag", "bear", "serpent", "stone", "freya", "thor" };
 
     /// <summary>Figures borrowed from the game's own statues (decorations in the Hammer's Statues tab): read from the prefab at runtime, nothing is shipped.</summary>
     static readonly Dictionary<string, string> Borrowed = new() { ["freya"] = "StatueFreya", ["thor"] = "StatueThor" };
 
-        const float MaxHeight = 1.9f;   // the halos orbit above the figure
+    const float MaxHeight = 1.9f;   // the halos orbit above the figure
     const float MaxWidth = 1.3f;    // stays inside the capture ring
 
     static readonly Dictionary<string, List<GlbModel.ModelPart>> Cache = new();
 
     /// <summary>The guard stone's own meshes, noted from the vanilla prefab when the Team Ward is registered.</summary>
     internal static readonly List<(string Name, Mesh Mesh, Material[] Materials, Matrix4x4 Place)> Vanilla = new();
-
-    /// <summary>How far below its origin a figure's feet are (the stag was modelled standing on the first ward's plinth).</summary>
-    static float FeetAt(string id) => id == "stag" ? 0.21f : 0f;
 
     /// <summary>One model part as a child object, wearing the game's materials.</summary>
     internal static GameObject AddPart(GlbModel.ModelPart part, Transform parent, int layer)
@@ -63,7 +60,7 @@ public static class WardFigures
         return holder;
     }
 
-    /// <summary>The figure name in lower case; anything unknown is the original stone.</summary>
+    /// <summary>The figure name in lower case; anything unknown is the default.</summary>
     public static string Normalize(string? id)
     {
         foreach (var s in Ids)
@@ -81,7 +78,7 @@ public static class WardFigures
         id = Normalize(id);
         if (Borrowed.TryGetValue(id, out var prefabName))
             return BuildBorrowed(ward, id, prefabName);
-        if (id == Default)
+        if (id == "stone")
             return BuildVanilla(ward);
         if (TeamWard.StoneMaterial == null || TeamWard.GlowMaterial == null)
             return null;
@@ -97,7 +94,7 @@ public static class WardFigures
         var holder = new GameObject("figure_" + id + "_holder");
         holder.transform.SetParent(ward, false);
         foreach (var part in parts)
-            AddPart(part, holder.transform, ward.gameObject.layer).transform.localPosition += Vector3.down * FeetAt(id);
+            AddPart(part, holder.transform, ward.gameObject.layer);
         return holder;
     }
 

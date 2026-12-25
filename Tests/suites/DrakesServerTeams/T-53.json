@@ -97,7 +97,7 @@
       "args": {
         "ward": "w"
       },
-      "expect": "on|open 1.00|tier 1|plugs 0/5|captured 0/12|capture 0.00",
+      "expect": "on|open 1.00|tier 1|plugs 0/6|captured 0/12|capture 0.00",
       "label": "a new ward is on: no stone left in any channel, no capture"
     },
     {
@@ -120,7 +120,7 @@
       "args": {
         "ward": "w"
       },
-      "contains": "off|open 0.00|tier 1|plugs 5/5|",
+      "contains": "off|open 0.00|tier 1|plugs 6/6|",
       "label": "off: stone fills every channel"
     },
     {
@@ -143,7 +143,7 @@
       "args": {
         "ward": "w"
       },
-      "contains": "on|open 1.00|tier 1|plugs 0/5|",
+      "contains": "on|open 1.00|tier 1|plugs 0/6|",
       "label": "on again: the channels are open"
     },
     {

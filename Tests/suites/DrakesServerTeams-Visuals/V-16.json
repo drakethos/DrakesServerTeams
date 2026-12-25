@@ -1,0 +1,743 @@
+{
+  "name": "V-16 the later ward figures: day from two sides, night, and off, on ground where grass grows",
+  "description": "",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "ember"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "tide"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "moss"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "dusk"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeGraves"
+    },
+    {
+      "do": "hook",
+      "name": "teams.deleteSampleIcon",
+      "args": {
+        "icon": "sample-banner"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.clearMembers"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setDeathRules",
+      "args": {
+        "enabled": false
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.writeSampleIcon",
+      "args": {
+        "icon": "sample-banner"
+      },
+      "expect": "sample-banner.png",
+      "label": "a custom icon file in the icons folder"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "ember",
+        "title": "Ember",
+        "color": "#E67E22",
+        "icon": "shield",
+        "glow": ""
+      },
+      "label": "team Ember: #E67E22, icon shield"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "tide",
+        "title": "Tide",
+        "color": "#2980B9",
+        "icon": "star",
+        "glow": ""
+      },
+      "label": "team Tide: #2980B9, icon star"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "moss",
+        "title": "Moss",
+        "color": "#27AE60",
+        "icon": "sample-banner",
+        "glow": ""
+      },
+      "label": "team Moss: #27AE60, icon sample-banner"
+    },
+    {
+      "do": "hook",
+      "name": "teams.defineTeam",
+      "args": {
+        "team": "dusk",
+        "title": "Dusk",
+        "color": "#8E44AD",
+        "icon": "diamond",
+        "glow": "#F1C40F"
+      },
+      "label": "team Dusk: #8E44AD, icon diamond"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setTime",
+      "args": {
+        "time": 0.5
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.setAdmin",
+      "args": {
+        "on": true
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.goClearing",
+      "contains": ""
+    },
+    {
+      "do": "wait",
+      "seconds": 2.5
+    },
+    {
+      "do": "playAs",
+      "who": "Alice"
+    },
+    {
+      "do": "teleport",
+      "dx": 30,
+      "dz": 30
+    },
+    {
+      "do": "wait",
+      "seconds": 1.0
+    },
+    {
+      "do": "hook",
+      "name": "teams.clearArea",
+      "args": {
+        "radius": 22,
+        "grass": true
+      },
+      "contains": "",
+      "label": "no trees, but the grass keeps growing"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.assignTo",
+      "args": {
+        "player": "Alice",
+        "team": "ember"
+      },
+      "expect": "ember"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "odin"
+      },
+      "expect": "odin"
+    },
+    {
+      "do": "place",
+      "prefab": "TeamWard",
+      "dz": 3.0,
+      "as": "n"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "n",
+        "tier": 2
+      },
+      "contains": "tier 2"
+    },
+    {
+      "do": "wait",
+      "seconds": 6.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "odin"
+      },
+      "expect": "odin"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-odin-front",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "odin by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-odin-side",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 222
+      },
+      "contains": "yaw",
+      "label": "odin from the side"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "raven"
+      },
+      "expect": "raven"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-raven-front",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "raven by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-raven-side",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 222
+      },
+      "contains": "yaw",
+      "label": "raven from the side"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "stag"
+      },
+      "expect": "stag"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-stag-front",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "stag by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-stag-side",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 222
+      },
+      "contains": "yaw",
+      "label": "stag from the side"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "bear"
+      },
+      "expect": "bear"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-bear-front",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "bear by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-bear-side",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 222
+      },
+      "contains": "yaw",
+      "label": "bear from the side"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "serpent"
+      },
+      "expect": "serpent"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-serpent-front",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "serpent by day"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-serpent-side",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 222
+      },
+      "contains": "yaw",
+      "label": "serpent from the side"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setTime",
+      "args": {
+        "time": 0.12
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "odin"
+      },
+      "expect": "odin"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-odin-night",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "odin at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "raven"
+      },
+      "expect": "raven"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-raven-night",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "raven at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "stag"
+      },
+      "expect": "stag"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-stag-night",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "stag at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "bear"
+      },
+      "expect": "bear"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-bear-night",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "bear at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "serpent"
+      },
+      "expect": "serpent"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-serpent-night",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "serpent at night"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setTime",
+      "args": {
+        "time": 0.5
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardSet",
+      "args": {
+        "ward": "n",
+        "power": false
+      },
+      "contains": "power off"
+    },
+    {
+      "do": "wait",
+      "seconds": 2.5
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "odin"
+      },
+      "expect": "odin"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-odin-off",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "odin off"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "raven"
+      },
+      "expect": "raven"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-raven-off",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "raven off"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "stag"
+      },
+      "expect": "stag"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-stag-off",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "stag off"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "bear"
+      },
+      "expect": "bear"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-bear-off",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "bear off"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "ember",
+        "figure": "serpent"
+      },
+      "expect": "serpent"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardShot",
+      "args": {
+        "ward": "n",
+        "file": "new-serpent-off",
+        "back": 3.6,
+        "height": 2.0,
+        "yaw": 162
+      },
+      "contains": "yaw",
+      "label": "serpent off"
+    },
+    {
+      "do": "playAs",
+      "who": "me"
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "ember"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "tide"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "moss"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeTeam",
+      "args": {
+        "team": "dusk"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "teams.removeGraves"
+    },
+    {
+      "do": "hook",
+      "name": "teams.deleteSampleIcon",
+      "args": {
+        "icon": "sample-banner"
+      }
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesServerTeams"
+    },
+    {
+      "check": "noErrors",
+      "source": "Unity Log"
+    }
+  ]
+}

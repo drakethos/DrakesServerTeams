@@ -153,6 +153,10 @@
     <EmbeddedResource Include="Models\figure_wolf.glb"><LogicalName>DrakesServerTeams.Models.figure_wolf.glb</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="Models\figure_dragon.glb"><LogicalName>DrakesServerTeams.Models.figure_dragon.glb</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="Models\figure_stag.glb"><LogicalName>DrakesServerTeams.Models.figure_stag.glb</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Models\figure_odin.glb"><LogicalName>DrakesServerTeams.Models.figure_odin.glb</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Models\figure_raven.glb"><LogicalName>DrakesServerTeams.Models.figure_raven.glb</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Models\figure_bear.glb"><LogicalName>DrakesServerTeams.Models.figure_bear.glb</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Models\figure_serpent.glb"><LogicalName>DrakesServerTeams.Models.figure_serpent.glb</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="Models\banner_carry.glb"><LogicalName>DrakesServerTeams.Models.banner_carry.glb</LogicalName></EmbeddedResource>
   </ItemGroup>
   <ItemGroup>

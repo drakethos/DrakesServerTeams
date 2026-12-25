@@ -79,7 +79,8 @@ public sealed class TeamWardVisual : MonoBehaviour
     float _next, _painted = -1f;
     float _on = 1f;             // 0..1 how far the light has come up (animated)
     float _onTarget = 1f;
-    float _openAt = -1f;
+    const float Redo = -99f;     // not a height the light can have (-1 = all closed), so the next frame sets every plug again
+    float _openAt = Redo;
     float _capture, _captureTarget;
     string _captor = "";
     TeamDefinition? _team;
@@ -205,7 +206,8 @@ public sealed class TeamWardVisual : MonoBehaviour
             else if (n.StartsWith("glow_") || n == "stone_runes")
                 _figureGlow.Add(MakePart(r, _figureHolder.transform));
         }
-        _openAt = _painted = -1f;
+        _openAt = Redo;
+        _painted = -1f;
         PlaceFigure();
     }
 
@@ -258,7 +260,8 @@ public sealed class TeamWardVisual : MonoBehaviour
         // both lists in ring order, so a segment and its plug share an index
         _runes.Sort((a, b) => a.Order.CompareTo(b.Order));
         _runePlugs.Sort((a, b) => int.Parse(a.R.gameObject.name.Substring(9)).CompareTo(int.Parse(b.R.gameObject.name.Substring(9))));
-        _openAt = _painted = -1f;
+        _openAt = Redo;
+        _painted = -1f;
         if (animate)
         {
             _growth = 0f;

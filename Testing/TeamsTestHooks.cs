@@ -887,7 +887,7 @@ internal static class TeamsTestHooks
 
     /// <summary>
     /// Test ground: switch off every tree, bush, rock and standing stone within a radius of the player (this client only, for the picture; terrain, pieces
-    /// and characters stay). Args: radius (20). Returns how many objects went.
+    /// and characters stay). Args: radius (20), grass (false: stop the grass system too). Returns how many objects went.
     /// </summary>
     [TestHook("teams.clearArea")]
     static string ClearArea(Dictionary<string, object?> args)
@@ -895,7 +895,7 @@ internal static class TeamsTestHooks
         var radius = args.ContainsKey("radius") ? F(args, "radius") : 20f;
         var count = 0;
         if (ClutterSystem.instance != null)
-            ClutterSystem.instance.enabled = false;   // the grass
+            ClutterSystem.instance.enabled = args.TryGetValue("grass", out var grass) && Convert.ToBoolean(grass);   // off, unless grass=true
         foreach (var c in Physics.OverlapSphere(P.transform.position, radius, ~0, QueryTriggerInteraction.Ignore))
         {
             if (c == null || c is TerrainCollider || LayerMask.LayerToName(c.gameObject.layer) == "terrain")

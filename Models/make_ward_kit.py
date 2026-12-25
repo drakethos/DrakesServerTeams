@@ -1,4 +1,4 @@
-"""The Team Ward kit for DrakesServerTeams: figures (wolf, dragon) and three base tiers, any figure on any base.
+"""The Team Ward kit for DrakesServerTeams: figures (odin, wolf, dragon, raven, stag, bear, serpent) and three base tiers, any figure on any base.
 
 Styled after the game's own guard stone (the hooded old man): a bell-shaped body built from overlapping stone bands, with
 narrow even channels between them and a rune panel down the front. Every carved line exists three times:
@@ -24,7 +24,7 @@ from mathutils.bvhtree import BVHTree
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = args[0] if args else os.path.dirname(os.path.abspath(__file__))
-ONLY = args[1].split(",") if len(args) > 1 else ["wolf", "dragon", "base_1", "base_2", "base_3"]
+ONLY = args[1].split(",") if len(args) > 1 else ["odin", "wolf", "dragon", "raven", "stag", "bear", "serpent", "base_1", "base_2", "base_3"]
 D = bpy.data
 TOPS = {1: 0.20, 2: 0.38, 3: 0.58}      # height of each base's top, where the figure stands
 
@@ -75,14 +75,16 @@ class Geo:
     """Polygons with a material and, optionally, their own uvs."""
 
     def __init__(self):
-        self.v, self.f, self.m, self.uv = [], [], [], []
+        self.v, self.f, self.m, self.uv, self.keep = [], [], [], [], []
 
-    def face(self, pts, mat=ODEN, uv=None):
+    def face(self, pts, mat=ODEN, uv=None, keep=False):
+        """keep = this face already looks the right way (see turn_out)."""
         i = len(self.v)
         self.v += [Vector(p) for p in pts]
         self.f.append(list(range(i, i + len(pts))))
         self.m.append(mat)
         self.uv.append(uv)
+        self.keep.append(keep)
 
     def add(self, other):
         n = len(self.v)
@@ -90,6 +92,7 @@ class Geo:
         self.f += [[i + n for i in f] for f in other.f]
         self.m += other.m
         self.uv += other.uv
+        self.keep += other.keep
         return self
 
     def loft(self, rings, mat=ODEN, caps=(True, True), strip=None, seam=0.55):
@@ -266,6 +269,19 @@ def fix_facing(ob, out_from=None):
     bm.free()
 
 
+def turn_out(geo, out_from):
+    """Glow and plug sheets are single sided: turn every face the way out_from says, except those marked keep."""
+    for i, f in enumerate(geo.f):
+        if geo.keep[i]:
+            continue
+        pts = [geo.v[k] for k in f]
+        nor = sum(((a.cross(b)) for a, b in zip(pts, pts[1:] + pts[:1])), Vector())
+        if nor.dot(out_from(sum(pts, Vector()) / len(pts))) < 0:
+            geo.f[i] = f[::-1]
+            if geo.uv[i]:
+                geo.uv[i] = geo.uv[i][::-1]
+
+
 def sheet(geo, name, out_from=None):
     """Object for a glow or plug sheet: faces keep the winding they were given (normals along the channel's own outward side)."""
     me = D.meshes.new(name)
@@ -292,6 +308,11 @@ RUNES = {
     "wolf": [((0, 0), (0, 1)), ((0, 1), (0.42, 0.80)), ((0, 1), (-0.42, 0.80)), ((0, 0.74), (0.42, 0.54)), ((0, 0.74), (-0.42, 0.54)), ((-0.40, 0.36), (0, 0.14)), ((0.40, 0.36), (0, 0.14))],
     # a dragon's rune: two wings over a diamond
     "dragon": [((0, 0), (0, 0.32)), ((0, 0.72), (0, 1)), ((0, 0.72), (0.27, 0.52)), ((0.27, 0.52), (0, 0.32)), ((0, 0.32), (-0.27, 0.52)), ((-0.27, 0.52), (0, 0.72)), ((0, 0.86), (0.46, 1.0)), ((0, 0.86), (-0.46, 1.0)), ((0, 0.18), (0.36, 0.0)), ((0, 0.18), (-0.36, 0.0))],
+    "odin": [((-0.18, 0), (-0.18, 1)), ((-0.18, 1), (0.36, 0.72)), ((-0.18, 0.66), (0.36, 0.38))],
+    "raven": [((0, 0), (0, 1)), ((0, 0.62), (0.46, 0.92)), ((0, 0.62), (-0.46, 0.92)), ((0, 0.40), (0.40, 0.62)), ((0, 0.40), (-0.40, 0.62)), ((0, 0.16), (0.24, 0)), ((0, 0.16), (-0.24, 0))],
+    "stag": [((0, 0), (0, 0.55)), ((0, 0.55), (0.42, 0.78)), ((0, 0.55), (-0.42, 0.78)), ((0.42, 0.78), (0.42, 1)), ((-0.42, 0.78), (-0.42, 1)), ((0.21, 0.665), (0.14, 1)), ((-0.21, 0.665), (-0.14, 1)), ((-0.3, 0.22), (0.3, 0.22))],
+    "bear": [((-0.44, 0.10), (-0.16, 0.90)), ((-0.12, 0), (0.17, 1)), ((0.18, 0.10), (0.44, 0.90))],
+    "serpent": [((0.26, 0), (-0.26, 0.20)), ((-0.26, 0.20), (0.26, 0.40)), ((0.26, 0.40), (-0.26, 0.60)), ((-0.26, 0.60), (0, 0.72)), ((0, 0.72), (0.2, 0.86)), ((0.2, 0.86), (0, 1)), ((0, 1), (-0.2, 0.86)), ((-0.2, 0.86), (0, 0.72))],
     "tiwaz": [((0, 0), (0, 1)), ((0, 1), (0.42, 0.66)), ((0, 1), (-0.42, 0.66))],
     "algiz": [((0, 0), (0, 1)), ((0, 0.52), (0.42, 0.95)), ((0, 0.52), (-0.42, 0.95))],
     "othala": [((-0.4, 0), (0.28, 0.66)), ((0.4, 0), (-0.28, 0.66)), ((0.28, 0.66), (0, 1)), ((-0.28, 0.66), (0, 1))],
@@ -373,12 +394,12 @@ class Figure:
         self.glow.add(carving.glow)
         self.plug.add(carving.plug)
 
-    def eye(self, head, x, z, pts, lift=0.004):
+    def eye(self, head, x, z, pts, lift=0.004, sides=(1, -1)):
         """A glowing eye lying on the head: pts = outline in (x, z) offsets, dropped onto the face from the front."""
         ob = head.object("probe")
         bvh = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
         D.objects.remove(ob)
-        for s in (1, -1):
+        for s in sides:
             hit = []
             for dx, dz in pts:
                 p, nrm, _, _ = bvh.ray_cast(Vector((s * (x + dx), -3, z + dz)), Vector((0, 1, 0)))
@@ -398,17 +419,17 @@ class Figure:
         zs = [v.z for v in self.glow.v]
         lo, hi = min(zs), max(zs) + 1e-4
         out = [ob]
+        axis = lambda c: Vector((c.x, c.y - 0.02, 0)) if c.y > -0.12 or abs(c.x) > 0.3 else Vector((c.x * 0.3, -1, 0))
         for s in range(slices):
             g = Geo()
-            for f, m, uv in zip(self.glow.f, self.glow.m, self.glow.uv):
+            for f, m, uv, keep in zip(self.glow.f, self.glow.m, self.glow.uv, self.glow.keep):
                 if int((sum(self.glow.v[i].z for i in f) / len(f) - lo) / (hi - lo) * slices) == s:
-                    g.face([self.glow.v[i] for i in f], m, uv)
+                    g.face([self.glow.v[i] for i in f], m, uv, keep)
             if g.f:
+                turn_out(g, axis)
                 out.append(sheet(g, f"glow_{self.name}_{s:02d}"))
+        turn_out(self.plug, axis)
         out.append(sheet(self.plug, "plug_" + self.name))
-        axis = lambda c: Vector((c.x, c.y - 0.02, 0)) if c.y > -0.12 or abs(c.x) > 0.3 else Vector((c.x * 0.3, -1, 0))
-        for o in out[1:]:
-            fix_facing(o, axis)
         write(out, "figure_" + self.name)
 
 
@@ -440,7 +461,7 @@ def front_panel(fig, x_leg, w_leg, bulge, paw, rune, z_top=0.95, foot="paw"):
     glyph(c, strokes, (0, plane(z0), z0), (1, 0, 0), up, (rw, rh), 0.026, ODEN)
     # toes: grooves without light
     dark = Carving()
-    for s in (1, -1):
+    for s in (1, -1) if foot in ("paw", "claw") else ():
         for dx in (-0.024, 0.024):
             x = s * x_leg + dx
             dark.cut.add(Geo().box((x, plane(0) - bulge - paw + 0.01, 0.04), (0.012, 0.09, 0.14), ODEN))
@@ -630,6 +651,437 @@ def dragon():
     ringp = [p, m + side, q, m - side]
     for a, b in zip(ringp, ringp[1:] + ringp[:1]):
         f.stone.face([(a.x, a.y, 0.012), (b.x, b.y, 0.012), (b.x, b.y, 0.055), (a.x, a.y, 0.055)])
+    f.export()
+
+
+# ---- shared by the later figures --------------------------------------------------------------------------------------------
+
+def spline(pts, n):
+    """n points on a smooth curve through pts."""
+    P = [Vector(p) for p in pts]
+    P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for i in range(n):
+        t = i / (n - 1) * (len(P) - 3)
+        k = min(int(t), len(P) - 4)
+        t -= k
+        a, b, c, d = P[k:k + 4]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out
+
+
+def facing(pts, want):
+    nor = sum((a.cross(b) for a, b in zip(pts, pts[1:] + pts[:1])), Vector())
+    return pts if nor.dot(want) >= 0 else pts[::-1]
+
+
+def grooved(fig, path, radii, face=(0, -1, 0), strip=1):
+    """A round bar with a channel along the side that looks towards `face`: antlers, a spear shaft."""
+    path, rows, mid = [Vector(p) for p in path], [], []
+    for i, p in enumerate(path):
+        t = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        n = Vector(face) - t * t.dot(Vector(face))
+        n.normalize()
+        a, q = t.cross(n), radii[i]
+        rows.append([p + a * x * q + n * y * q for x, y in ((0.46, 0.90), (1, 0.15), (0.72, -0.70), (-0.72, -0.70), (-1, 0.15), (-0.46, 0.90), (-0.46, 0.35), (0.46, 0.35))])
+        mid.append((p, a, n, q))
+    fig.stone.loft(rows, strip=strip)
+    for (p, a, n, q), (p1, a1, n1, q1) in zip(mid, mid[1:]):
+        for geo, h, m in ((fig.glow, 0.42, GLOW), (fig.plug, 0.72, ODEN)):
+            geo.face(facing([p + a * 0.48 * q + n * h * q, p - a * 0.48 * q + n * h * q, p1 - a1 * 0.48 * q1 + n1 * h * q1, p1 + a1 * 0.48 * q1 + n1 * h * q1], n), m, None, True)
+
+
+def bead(fig, c, r, out):
+    """A dot of light set in the skin; a stone stud covers it while the ward is off."""
+    c, out = Vector(c), Vector(out).normalized()
+    a = out.cross(Vector((0, 0, 1))).normalized()
+    b = a.cross(out)
+    for geo, k, m in ((fig.glow, 1.0, GLOW), (fig.plug, 1.15, ODEN)):
+        ring = [c + (a * math.cos(q * math.tau / 6) + b * math.sin(q * math.tau / 6)) * r * k for q in range(6)]
+        for u, v in zip(ring, ring[1:] + ring[:1]):
+            geo.face(facing([u, v, c + out * r * 0.8 * k], out), m, None, True)
+
+
+def web_fin(fig, spines, reach=0.86, dip=0.20, h=0.009, r=0.017):
+    """A fin of skin stretched between spines, with a window of light in every web. spines = curved paths, root first."""
+    cols, rows = (0, 0.24, 0.5, 0.76, 1), (0, 0.26, 0.76, 1)
+    along = [spline(p, 13) for p in spines]
+    pick = lambda path, t: path[min(12, int(t * 12))].lerp(path[min(12, int(t * 12) + 1)], t * 12 - int(t * 12))
+    for A, B in zip(along, along[1:]):
+        grid = [[pick(A, reach * v * (1 - dip * math.sin(math.pi * u))).lerp(pick(B, reach * v * (1 - dip * math.sin(math.pi * u))), u) for u in cols] for v in rows]
+        n = (grid[0][-1] - grid[-1][0]).cross(grid[-1][-1] - grid[0][0]).normalized()
+        solid = lambda c, q: 0 <= c < 4 and 0 <= q < 3 and not (q == 1 and c in (1, 2))
+        for q in range(3):
+            for c in range(4):
+                quad = [grid[q][c], grid[q][c + 1], grid[q + 1][c + 1], grid[q + 1][c]]
+                if not solid(c, q):
+                    for sgn in (1, -1):
+                        fig.glow.face(facing([p + n * sgn * 0.001 for p in quad], n * sgn), GLOW, None, True)
+                        fig.plug.face(facing([p + n * sgn * h * 0.5 for p in quad], n * sgn), ODEN, None, True)
+                    continue
+                uv = [strip_uv(2, 0.1 + 0.8 * cols[x], rows[y]) for x, y in ((c, q), (c + 1, q), (c + 1, q + 1), (c, q + 1))]
+                fig.stone.face([p + n * h for p in quad], ODEN, uv)
+                fig.stone.face([p - n * h for p in quad][::-1], ODEN, uv[::-1])
+                for i, (dc, dq) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
+                    if not solid(c + dc, q + dq):
+                        a, b = quad[i], quad[(i + 1) % 4]
+                        fig.stone.face([a - n * h, b - n * h, b + n * h, a + n * h])
+    for path in along:
+        fig.stone.tube(path[::3], [r * 1.5, r * 1.25, r, r * 0.8, r * 0.15], 5)
+
+
+def tufts(z, cols, sweep=0.09, tooth=0.055, phase=0):
+    """The ragged lower edge of a band of fur or feathers."""
+    return lambda th: z + sweep * abs(math.sin(math.radians(th))) - tooth * (0, 0.45, 1, 0.45)[(int(round(th / 360 * cols)) + phase) % 4]
+
+
+def lock(fig, path, w, flat=0.55, up=(0, 1, 0.2), strip=2, sides=6):
+    """A hanging lock of hair, fur or feather: full in the middle, ending in a point."""
+    pts = spline(path, 5)
+    fig.stone.tube(pts, [w * 0.75, w, w * 0.92, w * 0.62, 0.005], sides, flat=flat, up=up, strip=strip)
+
+
+def feathers(fig, s, edges, top=1.10, bottom=0.03, gather=0.40, centre=84, out=0.025, point=0.09):
+    """A folded wing: long feathers hanging from the shoulder, each lapping over the next, with light in the gap between them."""
+    WD, ts = 0.020, [0.0, 0.10, 0.30, 0.55, 0.80, 1.0]
+    for i, (p0, p1) in enumerate(zip(edges, edges[1:])):
+        span = p1 - p0
+        low = bottom + 0.035 * i
+
+        def skin(k, t, off):
+            a = centre + (p0 + span * k - centre) * (1 - gather * t ** 1.4)
+            hem = point * abs(2 * min(1, max(0, k)) - 1) ** 1.5
+            return fig.at(s * a, low + hem * (1 - t) ** 3 + (top - low) * t, out + off + 0.05 * math.sin(math.pi * min(1, t * 1.05)))
+        prof = [(0.0, 0.006), (0.0, 0.034), (0.30, 0.040), (0.42, 0.046), (0.54, 0.038), (0.80, 0.014), (0.80, 0.014 - WD), (1.0, 0.014 - WD)]
+        rows = [[skin(k, t, o) for k, o in prof] for t in ts]
+        inner = [[skin(k, t, -0.05) for k in (1.0, 0.0)] for t in ts]
+        fig.stone.loft([r + b for r, b in zip(rows, inner)], strip=None)
+        for q in range(len(ts) - 1):
+            for geo, o, m in ((fig.glow, 0.014 - WD + GLOW_LIFT, GLOW), (fig.plug, 0.014 - WD * PLUG_SINK, ODEN)):
+                geo.face([skin(0.79, ts[q], o), skin(1.01, ts[q], o), skin(1.01, ts[q + 1], o), skin(0.79, ts[q + 1], o)], m)
+
+
+def odin():
+    f = Figure("odin", [(0.0, 0.50, 0.40, 0.02), (0.10, 0.50, 0.40, 0.02), (0.40, 0.455, 0.365, 0.02), (0.72, 0.41, 0.325, 0.02), (0.98, 0.365, 0.285, 0.02),
+                        (1.12, 0.300, 0.255, 0.02), (1.26, 0.215, 0.225, 0.02), (1.42, 0.205, 0.225, 0.02), (1.56, 0.170, 0.195, 0.03), (1.68, 0.095, 0.115, 0.05), (1.76, 0.02, 0.03, 0.08)])
+    cols = 40
+    # the cloak: deep chevrons like the old man's, with a fur mantle over the shoulders
+    hem = lambda z, sweep=0.12: (lambda th: z + sweep * abs(math.sin(math.radians(th))) - 0.014 * (0, 1)[int(round(th / 360 * cols)) % 2])
+    e1, e2, e3, e4 = hem(0.24), hem(0.48), hem(0.72), tufts(0.93, cols, 0.07, 0.085)
+    f.band(lambda th: 0.0, e1, cols, 0, lip=0.02)
+    f.band(e1, e2, cols, 1)
+    f.band(e2, e3, cols, 2)
+    f.band(e3, e4, cols, 3)
+    m2 = tufts(1.08, cols, 0.04, 0.07, 2)
+    f.band(e4, m2, cols, 1, lip=0.050, channel=False)
+    f.band(m2, lambda th: 1.24, cols, 2, lip=0.045, channel=False)
+    front_panel(f, 0.235, 0.120, 0.070, 0.0, (RUNES["odin"], (0.30, 0.40), 0.13), foot="hem")
+
+    # the hood, open in front: the face sits back in its shadow
+    ths = [c * 360 / cols for c in range(cols)]
+    def hood(z, off, deep):
+        ring = []
+        for t in ths:
+            a = min(t, 360 - t)
+            q = f.at(t, z, off)
+            if a < 50:
+                q.y += deep * (1 - (a / 50) ** 4)
+            ring.append(q)
+        return ring
+    f.stone.loft([hood(1.16, 0.02, 0.0), hood(1.24, 0.035, 0.10), hood(1.34, 0.035, 0.13), hood(1.46, 0.030, 0.13), hood(1.535, 0.022, 0.10), hood(1.60, 0.014, 0.0), hood(1.68, 0.006, 0), hood(1.76, 0, 0)], strip=0)
+    rim = [f.at(t, z, 0.03) + Vector((0, -0.015, 0)) for t, z in ((-46, 1.17), (-49, 1.30), (-47, 1.44), (-34, 1.555), (0, 1.625), (34, 1.555), (47, 1.44), (49, 1.30), (46, 1.17))]
+    grooved(f, spline(rim, 17), [0.034] * 17)
+
+    # the face
+    face = Geo()
+    sec = lambda z, w, y, nose: [Vector((x * w, y + d, z)) for x, d in ((1, 0.12), (0.92, 0.035), (0.5, 0.0), (0.16, -nose), (-0.16, -nose), (-0.5, 0.0), (-0.92, 0.035), (-1, 0.12))]
+    face.loft([sec(1.16, 0.10, -0.12, 0), sec(1.24, 0.135, -0.155, 0.0), sec(1.315, 0.145, -0.165, 0.012), sec(1.38, 0.140, -0.150, 0.0), sec(1.43, 0.145, -0.165, 0.004), sec(1.56, 0.12, -0.13, 0)], strip=1)
+    f.stone.add(face)
+    f.stone.tube([(0, -0.150, 1.445), (0, -0.195, 1.385), (0, -0.232, 1.325), (0, -0.180, 1.300)], [0.022, 0.026, 0.036, 0.022], 6, up=(0, 1, 0.3))                      # nose
+    for s in (1, -1):
+        f.stone.tube([(s * 0.012, -0.190, 1.432), (s * 0.065, -0.200, 1.450), (s * 0.125, -0.150, 1.442)], [0.020, 0.027, 0.012], 5, flat=0.8)              # brow
+        f.stone.tube([(s * 0.050, -0.170, 1.350), (s * 0.095, -0.165, 1.350), (s * 0.130, -0.12, 1.36)], [0.014, 0.022, 0.012], 5)                         # cheekbone
+        lock(f, [(s * 0.012, -0.205, 1.292), (s * 0.075, -0.225, 1.262), (s * 0.125, -0.240, 1.170), (s * 0.120, -0.285, 1.060)], 0.040, 0.8)               # moustache
+    f.eye(face, 0.066, 1.398, [(-0.034, -0.008), (0.002, -0.017), (0.034, 0.004), (0.004, 0.015)], sides=(-1,))
+    # the eye he gave away: a closed lid under a scar
+    f.stone.tube([(0.032, -0.160, 1.396), (0.066, -0.176, 1.388), (0.102, -0.150, 1.398)], [0.007, 0.012, 0.006], 5)
+    f.stone.tube([(0.094, -0.206, 1.482), (0.074, -0.226, 1.448), (0.062, -0.186, 1.392), (0.050, -0.186, 1.330)], [0.003, 0.008, 0.009, 0.003], 4)
+
+    # the beard: two side locks and a long braid down to the rune
+    for x, w, z1 in ((0.075, 0.062, 0.86), (-0.075, 0.062, 0.86), (0.140, 0.050, 0.95), (-0.140, 0.050, 0.95)):
+        lock(f, [(x * 0.9, -0.150, 1.270), (x * 1.05, -0.235, 1.170), (x * 1.1, -0.330, 1.040), (x * 0.95, -0.385, z1)], w, 0.7)
+    braid = spline([(0, -0.175, 1.255), (0, -0.265, 1.160), (0, -0.375, 1.020), (0, -0.425, 0.86), (0, -0.440, 0.70), (0, -0.450, 0.60)], 17)
+    f.stone.tube(braid[:15], [0.055] + [0.070 - 0.0022 * i if i % 2 else 0.050 - 0.0018 * i for i in range(1, 14)] + [0.024], 7, flat=0.8, up=(0, 1, 0.1), strip=2)
+    f.stone.tube(braid[13:15], [0.036, 0.036], 8, strip=0)
+    lock(f, [braid[14], braid[15], braid[16]], 0.036, 0.8)
+
+    # Gungnir in his right hand, light running up the shaft
+    sx, sy = -0.415, -0.335
+    grooved(f, [(sx, sy, z) for z in (0.0, 0.3, 0.6, 0.9, 1.2, 1.5)], [0.030] * 6)
+    f.stone.tube([(sx, sy, 1.47), (sx, sy, 1.50), (sx, sy, 1.54), (sx, sy, 1.56)], [0.034, 0.048, 0.048, 0.030], 8)
+    blade = [(1.54, 0.022, 0.020), (1.60, 0.050, 0.024), (1.67, 0.088, 0.024), (1.78, 0.056, 0.020), (1.93, 0.003, 0.003)]
+    f.stone.loft([[Vector((sx + x * w, sy + y * d, z)) for x, y in ((1, 0), (0.35, 1), (-0.35, 1), (-1, 0), (-0.35, -1), (0.35, -1))] for z, w, d in blade], strip=0)
+    dia = [Vector((sx + x, sy - 0.0275, z)) for x, z in ((0, 1.60), (0.026, 1.68), (0, 1.80), (-0.026, 1.68))]
+    f.glow.face(facing(dia, Vector((0, -1, 0))), GLOW, None, True)
+    f.plug.face(facing([p + Vector((0, -0.002, 0)) for p in dia], Vector((0, -1, 0))), ODEN, None, True)
+    f.stone.tube([(-0.30, -0.10, 1.05), (-0.42, -0.20, 0.96), (-0.420, -0.300, 0.93)], [0.085, 0.080, 0.058], 7, strip=1)                                       # sleeve
+    f.stone.tube([(-0.420, -0.275, 0.925), (-0.418, -0.335, 0.925), (-0.405, -0.390, 0.930)], [0.046, 0.058, 0.034], 6)                                        # fist
+    for k in range(3):
+        f.stone.tube([(sx - 0.052, sy + 0.01, 0.895 + 0.032 * k), (sx - 0.030, sy - 0.048, 0.895 + 0.032 * k), (sx + 0.035, sy - 0.048, 0.895 + 0.032 * k)], [0.014, 0.018, 0.013], 5)
+
+    # a raven on the other shoulder, looking where he looks
+    c = Vector((0.335, -0.035, 1.235))
+    at = lambda x, y, z: c + Vector((x, y, z))
+    f.stone.tube([at(0, 0.215, -0.085), at(0, 0.125, -0.005), at(0, 0.045, 0.055), at(0, -0.035, 0.115), at(0, -0.075, 0.180), at(0, -0.090, 0.225), at(0, -0.085, 0.258)],
+                 [0.016, 0.044, 0.070, 0.076, 0.056, 0.052, 0.018], 8, up=(1, 0, 0), strip=3)
+    f.stone.tube([at(0, -0.125, 0.218), at(0, -0.180, 0.215), at(0, -0.228, 0.186)], [0.029, 0.021, 0.003], 5)
+    for s in (1, -1):
+        lock(f, [at(s * 0.055, -0.05, 0.135), at(s * 0.078, 0.02, 0.085), at(s * 0.060, 0.12, 0.010), at(s * 0.018, 0.225, -0.060)], 0.044, 0.45, (s, 0, 0.3), 1)
+        f.stone.tube([at(s * 0.03, -0.01, 0.04), at(s * 0.032, -0.035, -0.045)], [0.018, 0.012], 5)
+        bead(f, at(s * 0.036, -0.118, 0.228), 0.011, (s * 0.8, -0.6, 0.1))
+    f.export()
+
+
+def raven():
+    f = Figure("raven", [(0.0, 0.43, 0.36, 0.03), (0.35, 0.435, 0.36, 0.03), (0.70, 0.405, 0.335, 0.02), (0.98, 0.335, 0.285, 0.01), (1.16, 0.255, 0.235, 0.0),
+                         (1.34, 0.205, 0.215, -0.02), (1.50, 0.185, 0.205, -0.05), (1.60, 0.145, 0.165, -0.06), (1.68, 0.085, 0.10, -0.05), (1.715, 0.015, 0.02, -0.04)])
+    cols = 40
+    b1, b2, b3 = tufts(0.40, cols, 0, 0.07), tufts(0.68, cols, 0, 0.07, 2), tufts(0.94, cols, 0.02, 0.07)
+    f.band(lambda th: 0.0, b1, cols, 0, lip=-0.02)
+    f.band(b1, b2, cols, 1, lip=0.0)
+    f.band(b2, b3, cols, 2, lip=0.0)
+    n1, n2, n3 = tufts(1.12, cols, 0.02, 0.06, 2), tufts(1.27, cols, 0.02, 0.055), tufts(1.40, cols, 0.02, 0.045, 2)
+    f.band(b3, n1, cols, 3, lip=0.034)
+    f.band(n1, n2, cols, 0, lip=0.036, w=0.042)
+    f.band(n2, n3, cols, 1, lip=0.034, w=0.038)
+    ths = [c * 360 / cols for c in range(cols)]
+    f.stone.loft([[f.at(t, n3(t), -0.01) for t in ths], [f.at(t, n3(t), 0.030) for t in ths]] + [[f.at(t, z, o) for t in ths] for z, o in ((1.47, 0.012), (1.54, 0.004), (1.60, 0), (1.65, 0), (1.69, 0), (1.715, 0))], strip=0)
+    front_panel(f, 0.205, 0.090, 0.060, 0.050, (RUNES["raven"], (0.24, 0.42), 0.15), foot="claw")
+    for s in (1, -1):
+        feathers(f, s, [36, 58, 79, 99, 118, 136, 154], top=1.08)
+        # small feathers over the shoulder, two rows, shingled
+        for row, (z, l, w, edges) in enumerate(((0.80, 0.20, 0.062, (42, 62, 82, 102, 122, 142)), (0.95, 0.20, 0.064, (34, 52, 72, 92, 112, 132)), (1.08, 0.18, 0.062, (44, 64, 84, 104, 124)))):
+            for a in edges:
+                lock(f, [f.at(s * a, z + 0.03, 0.0), f.at(s * a, z - l * 0.35, 0.085), f.at(s * (a + 1), z - l * 0.75, 0.095), f.at(s * (a + 2), z - l, 0.088)], w, 0.34, Vector((math.sin(math.radians(s * a)), -math.cos(math.radians(a)), 0.15)), row)
+    # tail feathers down the back
+    for a, k in ((180, 0), (169, 1), (191, 1)):
+        f.stone.tube([f.at(a, 0.62, 0.02), f.at(a, 0.42, 0.075), f.at(a, 0.18, 0.115), f.at(a, 0.02, 0.150)], [0.035, 0.062, 0.070, 0.045], 6, flat=0.35, up=(0, 1, 0.1), strip=k)
+    # throat hackles over the panel
+    for x, z0, z1, w, y in ((0.0, 1.30, 0.70, 0.080, -0.395), (0.085, 1.28, 0.77, 0.074, -0.385), (-0.085, 1.28, 0.77, 0.074, -0.385), (0.165, 1.25, 0.86, 0.070, -0.350), (-0.165, 1.25, 0.86, 0.070, -0.350)):
+        lock(f, [(x * 0.6, y + 0.16, z0), (x * 0.9, y + 0.03, z0 - (z0 - z1) * 0.38), (x, y - 0.012, z0 - (z0 - z1) * 0.72), (x * 1.05, y + 0.010, z1)], w)
+    # the head: flat crown, heavy beak with a hooked tip
+    head = head_loft([(0.06, 1.68, 1.40, 0.09, 0.165, 0.10, 1.54), (-0.10, 1.715, 1.38, 0.105, 0.190, 0.11, 1.54), (-0.21, 1.695, 1.39, 0.095, 0.165, 0.09, 1.53), (-0.265, 1.640, 1.415, 0.065, 0.110, 0.065, 1.515)])
+    f.stone.add(head)
+    f.stone.add(head_loft([(-0.20, 1.655, 1.478, 0.060, 0.095, 0.085, 1.52), (-0.30, 1.645, 1.470, 0.050, 0.078, 0.068, 1.515), (-0.42, 1.610, 1.452, 0.036, 0.058, 0.050, 1.49), (-0.52, 1.545, 1.420, 0.022, 0.036, 0.030, 1.455), (-0.575, 1.465, 1.375, 0.007, 0.012, 0.008, 1.41)]))
+    f.stone.add(head_loft([(-0.18, 1.462, 1.385, 0.060, 0.080, 0.050, 1.43), (-0.32, 1.452, 1.388, 0.046, 0.058, 0.036, 1.425), (-0.45, 1.432, 1.392, 0.028, 0.034, 0.020, 1.415), (-0.51, 1.420, 1.402, 0.008, 0.010, 0.007, 1.411)]))
+    for s in (1, -1):
+        f.stone.tube([(s * 0.165, -0.150, 1.630), (s * 0.120, -0.255, 1.628), (s * 0.055, -0.320, 1.600)], [0.022, 0.030, 0.010], 5, flat=0.7)
+        lock(f, [(s * 0.045, -0.250, 1.650), (s * 0.052, -0.320, 1.632), (s * 0.050, -0.400, 1.590)], 0.020, 0.7)          # bristles over the beak
+        for z, l in ((1.45, 0.10), (1.38, 0.10)):
+            lock(f, [(s * 0.13, -0.12, z + 0.05), (s * 0.19, -0.06, z), (s * 0.205, 0.02, z - l)], 0.05, 0.5, (s, 0, 0))
+        lock(f, [(s * 0.06, -0.04, 1.675), (s * 0.070, 0.06, 1.672), (s * 0.075, 0.17, 1.630)], 0.040, 0.6, (0, 0, 1))          # ruffled crown
+    lock(f, [(0, -0.06, 1.690), (0, 0.06, 1.695), (0, 0.19, 1.665)], 0.045, 0.6, (0, 0, 1))
+    f.eye(head, 0.104, 1.572, [(-0.028, -0.014), (0.004, -0.022), (0.032, 0.002), (0.022, 0.022), (-0.006, 0.020)])
+    f.export()
+
+
+def stag():
+    f = Figure("stag", [(0.0, 0.46, 0.38, 0.03), (0.12, 0.47, 0.385, 0.03), (0.40, 0.435, 0.355, 0.03), (0.72, 0.395, 0.325, 0.02), (0.96, 0.330, 0.290, 0.02), (1.14, 0.240, 0.235, 0.0),
+                        (1.30, 0.180, 0.195, -0.03), (1.44, 0.145, 0.165, -0.05), (1.54, 0.105, 0.120, -0.05), (1.575, 0.02, 0.03, -0.05)])
+    cols = 40
+    e1, e2, e3, e4, e5 = tufts(0.32, cols, 0.08, 0.035), tufts(0.58, cols, 0.08, 0.045, 2), tufts(0.82, cols, 0.07, 0.065), tufts(1.02, cols, 0.05, 0.075, 2), tufts(1.20, cols, 0.03, 0.06)
+    f.band(lambda th: 0.0, e1, cols, 0, lip=0.02)
+    f.band(e1, e2, cols, 1)
+    f.band(e2, e3, cols, 2, lip=0.030)
+    f.band(e3, e4, cols, 3, lip=0.042)
+    f.band(e4, e5, cols, 0, lip=0.044, w=0.042)
+    f.band(e5, lambda th: 1.44, cols, 1, lip=0.036, channel=False)
+    front_panel(f, 0.215, 0.105, 0.080, 0.030, (RUNES["stag"], (0.32, 0.42), 0.17), foot="hoof")
+    for s in (1, -1):                                                # cloven hooves
+        for dx in (-0.031, 0.031):
+            f.stone.loft([[Vector((s * 0.215 + dx + x * w, -0.545 + y * d - (0.17 - z) * 0.18, z)) for x, y in ((-1, 1), (-1, -0.5), (-0.4, -1), (0.4, -1), (1, -0.5), (1, 1))] for z, w, d in ((0.0, 0.030, 0.060), (0.11, 0.025, 0.045), (0.15, 0.022, 0.035))], strip=0)
+    # the mane, hanging over the panel like a beard
+    for x, z0, z1, w, y in ((0.0, 1.24, 0.66, 0.092, -0.415), (0.095, 1.22, 0.74, 0.084, -0.400), (-0.095, 1.22, 0.74, 0.084, -0.400), (0.185, 1.18, 0.83, 0.078, -0.355), (-0.185, 1.18, 0.83, 0.078, -0.355),
+                            (0.05, 1.27, 0.92, 0.075, -0.440), (-0.05, 1.27, 0.92, 0.075, -0.440)):
+        lock(f, [(x * 0.6, y + 0.18, z0), (x * 0.9, y + 0.03, z0 - (z0 - z1) * 0.36), (x, y - 0.012, z0 - (z0 - z1) * 0.70), (x * 1.05, y + 0.012, z1)], w)
+    # a long narrow head, chin tucked in
+    head = head_loft([(0.04, 1.565, 1.32, 0.075, 0.125, 0.08, 1.45), (-0.11, 1.590, 1.28, 0.085, 0.145, 0.085, 1.44), (-0.21, 1.560, 1.245, 0.080, 0.130, 0.070, 1.42), (-0.30, 1.490, 1.205, 0.056, 0.092, 0.052, 1.37),
+                      (-0.40, 1.405, 1.155, 0.044, 0.066, 0.042, 1.28), (-0.485, 1.325, 1.115, 0.042, 0.060, 0.042, 1.21), (-0.535, 1.265, 1.110, 0.032, 0.048, 0.032, 1.18), (-0.550, 1.225, 1.130, 0.018, 0.028, 0.018, 1.175)])
+    f.stone.add(head)
+    for s in (1, -1):
+        f.stone.tube([(s * 0.130, -0.155, 1.515), (s * 0.098, -0.250, 1.512), (s * 0.050, -0.315, 1.465)], [0.018, 0.025, 0.010], 5, flat=0.7)       # brow
+        f.stone.tube([(s * 0.026, -0.520, 1.255), (s * 0.034, -0.552, 1.235), (s * 0.030, -0.553, 1.195)], [0.008, 0.015, 0.006], 5)             # nostril
+        lock(f, [(s * 0.110, -0.030, 1.500), (s * 0.215, -0.010, 1.515), (s * 0.310, 0.005, 1.485), (s * 0.375, 0.015, 1.430)], 0.052, 0.45, (0, 1, 0.3), 1)      # ears
+        lock(f, [(s * 0.10, -0.12, 1.36), (s * 0.165, -0.06, 1.28), (s * 0.185, -0.02, 1.16)], 0.055, 0.55, (s, 0, 0))
+        # antlers: a broad beam with light running up it, and tines
+        root = Vector((s * 0.062, -0.075, 1.560))
+        f.stone.tube([root + Vector((0, 0, -0.02)), root + Vector((s * 0.010, 0, 0.018)), root + Vector((s * 0.018, 0, 0.040))], [0.050, 0.056, 0.040], 7)     # burr
+        beam = spline([root, (s * 0.165, -0.020, 1.655), (s * 0.325, 0.030, 1.715), (s * 0.455, 0.000, 1.815), (s * 0.490, -0.055, 1.960)], 11)
+        grooved(f, beam, [0.040, 0.039, 0.038, 0.037, 0.036, 0.034, 0.032, 0.029, 0.025, 0.019, 0.008], (0, -1, 0.25))
+        for i, tip, bend in ((1, (0.130, -0.260, 1.700), (0.110, -0.190, 1.615)), (4, (0.250, -0.090, 1.930), (0.225, -0.030, 1.810)), (6, (0.365, -0.060, 1.985), (0.350, 0.000, 1.880)), (8, (0.585, 0.030, 1.920), (0.530, 0.030, 1.850))):
+            b, t = Vector((s * bend[0], *bend[1:])), Vector((s * tip[0], *tip[1:]))
+            f.stone.tube(spline([beam[i], b, t], 5), [0.030, 0.028, 0.023, 0.015, 0.003], 6)
+    f.eye(head, 0.088, 1.462, [(-0.030, -0.014), (0.004, -0.016), (0.030, 0.008), (0.006, 0.016), (-0.018, 0.008)])
+    f.export()
+
+
+def bear():
+    f = Figure("bear", [(0.0, 0.52, 0.41, 0.04), (0.12, 0.535, 0.42, 0.04), (0.42, 0.52, 0.40, 0.04), (0.72, 0.505, 0.385, 0.04), (0.98, 0.480, 0.355, 0.03), (1.14, 0.415, 0.320, 0.02),
+                        (1.26, 0.320, 0.285, 0.0), (1.42, 0.245, 0.250, 0.0), (1.56, 0.190, 0.200, 0.0), (1.64, 0.10, 0.11, 0.0), (1.665, 0.02, 0.03, 0.0)])
+    cols = 40
+    e1, e2, e3, e4 = tufts(0.34, cols, 0.07, 0.075), tufts(0.62, cols, 0.07, 0.085, 2), tufts(0.90, cols, 0.06, 0.09), tufts(1.13, cols, 0.03, 0.09, 2)
+    f.band(lambda th: 0.0, e1, cols, 0, lip=0.02)
+    f.band(e1, e2, cols, 1, lip=0.030)
+    f.band(e2, e3, cols, 2, lip=0.034)
+    f.band(e3, e4, cols, 3, lip=0.040)
+    ths = [c * 360 / cols for c in range(cols)]
+    f.stone.loft([[f.at(t, e4(t), -0.01) for t in ths], [f.at(t, e4(t), 0.060) for t in ths]] + [[f.at(t, z, o) for t in ths] for z, o in ((1.26, 0.045), (1.40, 0.018), (1.52, 0.006), (1.60, 0), (1.64, 0), (1.665, 0))], strip=0)
+    front_panel(f, 0.265, 0.155, 0.080, 0.090, (RUNES["bear"], (0.24, 0.35), 0.135))
+    for s in (1, -1):
+        for dx in (-0.052, -0.017, 0.018, 0.053):                    # hind claws
+            f.stone.tube([(s * 0.265 + dx, -0.590, 0.050), (s * 0.265 + dx, -0.635, 0.040), (s * 0.265 + dx, -0.660, 0.006)], [0.018, 0.014, 0.003], 4)
+        # the arms come round and the paws lie on top of the rune panel
+        arm = spline([(s * 0.300, 0.060, 1.120), (s * 0.455, -0.110, 1.020), (s * 0.425, -0.330, 0.860), (s * 0.270, -0.450, 0.790), (s * 0.155, -0.485, 0.755)], 9)
+        f.stone.tube(arm, [0.090, 0.135, 0.152, 0.145, 0.133, 0.120, 0.107, 0.098, 0.080], 9, strip=3)
+        for k, (i, dz) in enumerate(((2, -0.20), (3, -0.21), (4, -0.20), (5, -0.17))):   # shaggy fur under the arm
+            p = arm[i]
+            o = Vector((p.x, p.y, 0)).normalized()
+            lock(f, [p + o * 0.10 + Vector((0, 0, 0.04)), p + o * 0.135 + Vector((0, 0, -0.07)), p + o * 0.09 + Vector((0, 0, dz))], 0.070, 0.5, o, k)
+        for k in range(4):                                           # toes and long claws
+            x = 0.085 + 0.047 * k
+            y = -0.560 + 0.012 * k
+            f.stone.tube([(s * x, y + 0.08, 0.775), (s * x, y, 0.752), (s * x, y + 0.004, 0.705)], [0.030, 0.034, 0.022], 6)
+            f.stone.tube([(s * x, y - 0.012, 0.722), (s * (x - 0.004), y - 0.034, 0.670), (s * (x - 0.010), y - 0.012, 0.595)], [0.017, 0.013, 0.002], 5, strip=0)
+    # chest fur between the arms
+    for x, z0, z1, w, y in ((0.0, 1.22, 0.80, 0.105, -0.425), (0.115, 1.22, 0.86, 0.095, -0.410), (-0.115, 1.22, 0.86, 0.095, -0.410), (0.225, 1.20, 0.93, 0.085, -0.365), (-0.225, 1.20, 0.93, 0.085, -0.365)):
+        lock(f, [(x * 0.75, y + 0.18, z0), (x * 0.95, y + 0.03, z0 - (z0 - z1) * 0.4), (x, y - 0.005, z0 - (z0 - z1) * 0.72), (x * 1.02, y + 0.010, z1)], w)
+    # a broad flat head, short deep muzzle, jaws apart
+    head = head_loft([(0.05, 1.640, 1.26, 0.135, 0.215, 0.12, 1.42), (-0.14, 1.665, 1.23, 0.145, 0.240, 0.125, 1.41), (-0.265, 1.625, 1.255, 0.130, 0.205, 0.105, 1.41), (-0.325, 1.530, 1.290, 0.085, 0.140, 0.090, 1.385),
+                      (-0.40, 1.485, 1.290, 0.084, 0.128, 0.100, 1.375), (-0.485, 1.470, 1.292, 0.078, 0.118, 0.092, 1.370), (-0.530, 1.435, 1.310, 0.056, 0.088, 0.066, 1.365)])
+    f.stone.add(head)
+    f.stone.add(head_loft([(-0.14, 1.262, 1.13, 0.11, 0.135, 0.08, 1.20), (-0.32, 1.240, 1.125, 0.088, 0.112, 0.070, 1.185), (-0.42, 1.222, 1.130, 0.074, 0.094, 0.060, 1.180), (-0.48, 1.212, 1.150, 0.048, 0.064, 0.040, 1.185)]))
+    f.stone.loft([[Vector((x * k, y, 1.420 + z * k)) for x, z in ((-0.050, 0.022), (-0.036, -0.028), (0, -0.044), (0.036, -0.028), (0.050, 0.022), (0, 0.030))] for y, k in ((-0.490, 1.0), (-0.550, 1.15), (-0.566, 0.8))])
+    for s in (1, -1):
+        for x, y, z0, z1, r_ in ((0.058, -0.505, 1.325, 1.232, 0.017), (0.076, -0.430, 1.310, 1.262, 0.012), (0.024, -0.525, 1.320, 1.285, 0.010)):
+            f.stone.tube([(s * x, y, z0), (s * x, y - 0.004, z1)], [r_, 0.002], 5, strip=0)
+        f.stone.tube([(s * 0.044, -0.465, 1.205), (s * 0.046, -0.475, 1.292)], [0.015, 0.002], 5, strip=0)
+        # round ears, hollow in front
+        c = Vector((s * 0.178, -0.030, 1.600))
+        o = Vector((s * 0.35, -1, 0.15)).normalized()
+        a, b = o.cross(Vector((0, 0, 1))).normalized(), Vector((s * 0.22, 0, 1)).normalized()
+        ring = lambda q, d: [c + (a * math.cos(k * math.tau / 10) + b * math.sin(k * math.tau / 10)) * q + o * d for k in range(10)]
+        f.stone.loft([ring(0.058, -0.050), ring(0.070, -0.012), ring(0.071, 0.012), ring(0.050, 0.018), ring(0.038, -0.002)], strip=1)
+        f.stone.tube([(s * 0.185, -0.215, 1.560), (s * 0.115, -0.315, 1.552), (s * 0.045, -0.360, 1.505)], [0.026, 0.036, 0.014], 5, flat=0.7)
+        for z, y, l in ((1.42, -0.17, 0.13), (1.31, -0.18, 0.14), (1.21, -0.17, 0.13)):
+            lock(f, [(s * 0.15, y, z + 0.04), (s * 0.240, y + 0.02, z), (s * 0.275, y + 0.08, z - l)], 0.065, 0.55, (s, 0, 0))
+    f.eye(head, 0.098, 1.487, [(-0.030, -0.010), (0.002, -0.017), (0.032, 0.006), (0.006, 0.016)])
+    f.export()
+
+
+def serpent():
+    """The sea serpent of the game's oceans: webbed fins on long spines, a mouth full of needles, pale dots down its sides. Coiled round a rune stone."""
+    f = Figure("serpent", [(0.0, 0.40, 0.38, 0.10), (0.5, 0.33, 0.31, 0.10), (0.92, 0.22, 0.20, 0.10)])
+    CY, z0, z1, a0, turns = 0.095, 0.06, 0.96, 40, 4.31
+    last = a0 + 360 * turns                                          # ends behind, moving across the back
+    pitch = (z1 - z0) / turns
+    u_of = lambda a: (a - a0) / (360 * turns)
+    girth = lambda a: 0.146 - 0.018 * u_of(a)
+    bow = lambda a: 0.375 - 0.165 * u_of(a) ** 1.2
+    out = lambda a: Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
+    mid = lambda a: Vector((0, CY, z0 + (z1 - z0) * u_of(a))) + out(a) * bow(a)
+
+    coil = [mid(a0 + 18 * i) for i in range(int(360 * turns / 18) + 1)]
+    neck = spline([coil[-1], (0.0, 0.235, 1.085), (-0.012, 0.175, 1.235), (0, 0.085, 1.370), (0, 0.0, 1.470)], 14)
+    path, rad = [], []
+    for i, p in enumerate(coil):
+        k = min(1.0, 0.10 + 0.90 * (i / 18) ** 0.8)                  # the tail tapers in from the front
+        q = Vector((p.x, p.y, p.z - 0.0))
+        path.append(q)
+        rad.append(girth(a0 + 18 * i) * k)
+    for i, p in enumerate(neck[1:]):
+        path.append(p)
+        rad.append(0.130 - 0.012 * math.sin(math.pi * i / 12) + 0.012 * (i / 12))
+    # overlapping rings of scale: every ring starts wide and ends under the next
+    pts, rr = [], []
+    for i in range(len(path) - 1):
+        d = path[i + 1] - path[i]
+        pts += [path[i], path[i] + d * 0.90]
+        rr += [rad[i] * 0.955, rad[i] * 1.045]
+    f.stone.tube(pts, rr, 10, strip=1)
+    f.stone.loft([[f.at(t, z, -0.02) for t in range(0, 360, 30)] for z in (0.0, 0.5, 0.92)])
+    # light in the valley between one coil and the next
+    full = lambda i: (path[i], rad[i])
+    for geo, lift, m in ((f.glow, 0.020, GLOW), (f.plug, 0.031, ODEN)):
+        rail = []
+        for i in range(4, len(coil) - 20):
+            (p, g0), (q, g1) = full(i), full(i + 20)                 # the coil here and the one above it
+            half, g = (q.z - p.z) / 2, min(g0, g1)
+            if g <= half + 0.004:
+                continue
+            o = out(a0 + 18 * i)
+            c = (p + q) / 2 + o * (math.sqrt(g * g - half * half) + lift)
+            up = max(0.004, half - math.sqrt(max(0, g * g - (math.sqrt(g * g - half * half) + lift) ** 2)) + 0.006) * min(1, 0.25 + len(rail) / 6)
+            rail.append((c - Vector((0, 0, up)), c + Vector((0, 0, up))))
+        for (l0, h0), (l1, h1) in zip(rail, rail[1:]):
+            geo.face([l0, l1, h1, h0], m)
+    # pale dots along the upper flank and spikes on the ridge
+    for i in range(20, len(coil) - 2, 2):
+        a = a0 + 18 * i
+        d = (out(a) + Vector((0, 0, 0.42))).normalized()
+        bead(f, mid(a) + d * girth(a) * 1.02, 0.017, d)
+    front_panel(f, 0.175, 0.085, 0.050, 0.0, (RUNES["serpent"], (0.26, 0.46), 0.12), z_top=0.80, foot="stone")
+    f.stone.loft([[Vector((x, y, z)) for x, y in ((-0.21 * k, -0.36), (0.21 * k, -0.36), (0.21 * k, -0.10), (-0.21 * k, -0.10))] for z, k in ((0.78, 1.0), (0.86, 0.62), (0.90, 0.15))], strip=0)
+
+    # neck: dots, belly plates and the tall webbed fin down its back
+    side = Vector((1, 0, 0))
+    spine = []
+    for i in range(2, 14):
+        p = neck[i]
+        t = (neck[min(i + 1, 13)] - neck[i - 1]).normalized()
+        front = side.cross(t).normalized()
+        front = front if front.y < 0 else -front
+        q = rad[len(coil) - 1 + i]
+        if i % 2 == 0:
+            for s in (1, -1):
+                d = (side * s - front * 0.15).normalized()
+                bead(f, p + d * q * 1.03, 0.018, d)
+        if i in (3, 5, 7, 9, 11, 13):
+            h = {3: 0.10, 5: 0.16, 7: 0.21, 9: 0.23, 11: 0.21, 13: 0.17}[i]
+            b = -front
+            spine.append([p + b * q * 0.75, p + b * (q + h * 0.55) + Vector((0, 0, 0.02)), p + b * (q + h) + Vector((0, 0, 0.07))])
+        if i < 12:
+            w = q * 0.62
+            f.stone.loft([[p + front * (q * o) + side * x * w * k + t * dz for x in (-1, -0.4, 0.4, 1)] + [p + front * q * 0.6 + side * x * w * k + t * dz for x in (1, -1)] for dz, o, k in ((-0.026, 1.13, 0.96), (-0.008, 1.16, 1.0), (0.030, 1.04, 0.92))], strip=i, seam=0.3)
+    web_fin(f, spine)
+
+    # the head: deep and blunt, mouth wide open
+    upper = head_loft([(0.10, 1.600, 1.390, 0.075, 0.125, 0.09, 1.49), (-0.03, 1.660, 1.420, 0.095, 0.165, 0.125, 1.52), (-0.16, 1.690, 1.465, 0.095, 0.172, 0.130, 1.555), (-0.29, 1.695, 1.510, 0.080, 0.150, 0.115, 1.585),
+                       (-0.40, 1.685, 1.548, 0.064, 0.120, 0.095, 1.605), (-0.485, 1.660, 1.575, 0.045, 0.082, 0.062, 1.612), (-0.515, 1.635, 1.590, 0.020, 0.040, 0.030, 1.612)])
+    f.stone.add(upper)
+    f.stone.add(head_loft([(0.06, 1.480, 1.330, 0.09, 0.125, 0.08, 1.41), (-0.08, 1.420, 1.260, 0.125, 0.150, 0.090, 1.345), (-0.20, 1.350, 1.195, 0.118, 0.138, 0.080, 1.280), (-0.31, 1.280, 1.145, 0.092, 0.108, 0.062, 1.215), (-0.385, 1.235, 1.130, 0.050, 0.062, 0.036, 1.185)]))
+    f.stone.tube([(0, -0.02, 1.425), (0, -0.14, 1.415), (0, -0.25, 1.375), (0, -0.330, 1.370)], [0.045, 0.045, 0.034, 0.006], 6, flat=0.5)                                  # tongue
+    for s in (1, -1):
+        for k, (y, z, x, l) in enumerate(((-0.475, 1.590, 0.050, 0.150), (-0.420, 1.562, 0.088, 0.175), (-0.345, 1.540, 0.108, 0.135), (-0.270, 1.515, 0.122, 0.110), (-0.195, 1.492, 0.130, 0.085))):
+            f.stone.tube([(s * x, y, z), (s * (x + 0.012), y - 0.022, z - l * 0.55), (s * (x + 0.004), y - 0.012, z - l)], [0.014, 0.010, 0.0015], 5, strip=0)
+        for k, (y, z, x, l) in enumerate(((-0.370, 1.225, 0.038, 0.165), (-0.310, 1.268, 0.080, 0.150), (-0.240, 1.312, 0.104, 0.115), (-0.170, 1.355, 0.118, 0.085))):
+            f.stone.tube([(s * x, y, z), (s * (x + 0.016), y - 0.030, z + l * 0.5), (s * (x + 0.008), y - 0.026, z + l)], [0.014, 0.010, 0.0015], 5, strip=0)
+        f.stone.tube([(s * 0.150, -0.120, 1.655), (s * 0.120, -0.265, 1.690), (s * 0.055, -0.390, 1.690)], [0.024, 0.030, 0.012], 5, flat=0.7)                             # brow
+        # the fan of fin behind the jaw
+        root = Vector((s * 0.125, 0.045, 1.440))
+        tips = [(0.330, 0.050, 1.755), (0.445, 0.090, 1.600), (0.470, 0.110, 1.410), (0.390, 0.110, 1.235)]
+        fan = []
+        for k, t in enumerate(tips):
+            tip = Vector((s * t[0], t[1], t[2]))
+            r0 = root + Vector((s * 0.012 * (1 - abs(k - 1.5)), 0, 0.055 - 0.036 * k))
+            fan.append([r0, r0.lerp(tip, 0.55) + Vector((0, 0.035, 0.015)), tip])
+        web_fin(f, fan, dip=0.24, r=0.016)
+        for y, z, l in ((-0.02, 1.330, 0.13), (-0.13, 1.250, 0.11)):          # barbels with a drop of light
+            b = spline([(s * 0.10, y, z), (s * 0.165, y - 0.01, z - l * 0.6), (s * 0.190, y - 0.03, z - l)], 5)
+            f.stone.tube(b, [0.013, 0.011, 0.009, 0.007, 0.006], 5)
+            bead(f, b[-1] + Vector((0, -0.004, 0)), 0.018, (s * 0.5, -1, 0.1))
+    for s in (1, -1):
+        bead(f, (s * 0.128, -0.255, 1.612), 0.030, (s * 0.72, -0.60, 0.30))
+    web_fin(f, [[(0, -0.24, 1.665), (0, -0.215, 1.765), (0, -0.175, 1.825)], [(0, -0.10, 1.665), (0, -0.045, 1.795), (0, 0.010, 1.870)], [(0, 0.03, 1.610), (0, 0.110, 1.720), (0, 0.185, 1.780)], spine[-1]], dip=0.24)
     f.export()
 
 

@@ -277,6 +277,30 @@ T('V-15', 'the ward kit: old man, wolf and dragon on the three bases, on, off, b
     wait(4.0), H('wardSet', contains='capture 0.50', ward='k_wolf', capture=0.5, captor='ember'), wait(3.0),
     H('wardShot', contains='yaw', label='half captured', ward='k_wolf', file='kit-wolf-capture', back=4.0, height=3.2, yaw=160),
 ])
+NEW = ('odin', 'raven', 'stag', 'bear', 'serpent')
+T('V-16', 'the later ward figures: day from two sides, night, and off, on ground where grass grows', [
+    *setup_teams(), H('setTime', time=DAY), H('setAdmin', on=True),
+    *to_clearing(),
+    {'do': 'playAs', 'who': 'Alice'},
+    {'do': 'teleport', 'dx': 30, 'dz': 30}, wait(1.0),
+    H('clearArea', contains='', label='no trees, but the grass keeps growing', radius=22, grass=True), wait(0.5),
+    H('assignTo', expect='ember', player='Alice', team='ember'),
+    H('setFigure', expect='odin', team='ember', figure='odin'),
+    {'do': 'place', 'prefab': 'TeamWard', 'dz': 3.0, 'as': 'n'}, wait(0.8),
+    H('wardSet', contains='tier 2', ward='n', tier=2), wait(6.5),
+    *[step for f in NEW for step in (
+        H('setFigure', expect=f, team='ember', figure=f), wait(0.8),
+        H('wardShot', contains='yaw', label=f + ' by day', ward='n', file=f'new-{f}-front', back=3.6, height=2.0, yaw=162),
+        H('wardShot', contains='yaw', label=f + ' from the side', ward='n', file=f'new-{f}-side', back=3.6, height=2.0, yaw=222))],
+    H('setTime', time=NIGHT), wait(1.5),
+    *[step for f in NEW for step in (
+        H('setFigure', expect=f, team='ember', figure=f), wait(0.8),
+        H('wardShot', contains='yaw', label=f + ' at night', ward='n', file=f'new-{f}-night', back=3.6, height=2.0, yaw=162))],
+    H('setTime', time=DAY), H('wardSet', contains='power off', ward='n', power=False), wait(2.5),
+    *[step for f in NEW for step in (
+        H('setFigure', expect=f, team='ember', figure=f), wait(0.8),
+        H('wardShot', contains='yaw', label=f + ' off', ward='n', file=f'new-{f}-off', back=3.6, height=2.0, yaw=162))],
+])
 suite = {
     'name': 'DrakesServerTeams-Visuals',
     'description': 'Screenshots of the team visuals with several players: name colors, faction icons (built-in and a custom PNG), glow and graves. '

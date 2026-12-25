@@ -97,8 +97,8 @@
       "args": {
         "ward": "w"
       },
-      "contains": "stone|stone_runes:1 slots",
-      "label": "a team starts with the original guard stone in the middle"
+      "contains": "odin|figure_odin:1 slots",
+      "label": "a team starts with Odin in the middle"
     },
     {
       "do": "hook",
@@ -184,8 +184,22 @@
       "args": {
         "ward": "w"
       },
-      "contains": "figure_stag:2 slots",
+      "contains": "figure_stag:1 slots",
       "label": "the stag replaced the dragon"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "red",
+        "figure": "raven"
+      },
+      "expect": "raven",
+      "label": "then the raven"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
     },
     {
       "do": "hook",
@@ -193,8 +207,104 @@
       "args": {
         "ward": "w"
       },
-      "contains": "|channels 11",
-      "label": "the stag has eleven"
+      "contains": "raven|figure_raven:1 slots",
+      "label": "the raven stands on the ward"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardFigure",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "|channels 8",
+      "label": "with its light in eight parts"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "red",
+        "figure": "bear"
+      },
+      "expect": "bear",
+      "label": "then the bear"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardFigure",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "bear|figure_bear:1 slots",
+      "label": "the bear stands on the ward"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardFigure",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "|channels 8",
+      "label": "with its light in eight parts"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "red",
+        "figure": "serpent"
+      },
+      "expect": "serpent",
+      "label": "then the serpent"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardFigure",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "serpent|figure_serpent:1 slots",
+      "label": "the serpent stands on the ward"
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardFigure",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "|channels 8",
+      "label": "with its light in eight parts"
+    },
+    {
+      "do": "hook",
+      "name": "teams.setFigure",
+      "args": {
+        "team": "red",
+        "figure": "stone"
+      },
+      "expect": "stone",
+      "label": "the original guard stone is still there"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "teams.wardFigure",
+      "args": {
+        "ward": "w"
+      },
+      "contains": "stone|stone_runes:",
+      "label": "read from the game"
     },
     {
       "do": "hook",
@@ -249,8 +359,8 @@
         "team": "red",
         "figure": "unicorn"
       },
-      "expect": "stone",
-      "label": "an unknown figure falls back to the original stone"
+      "expect": "odin",
+      "label": "an unknown figure falls back to Odin"
     },
     {
       "do": "wait",
@@ -262,8 +372,8 @@
       "args": {
         "ward": "w"
       },
-      "contains": "stone|stone_runes:1 slots",
-      "label": "and the original stone is back"
+      "contains": "odin|figure_odin:1 slots",
+      "label": "and Odin is back"
     },
     {
       "do": "hook",
