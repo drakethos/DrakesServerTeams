@@ -761,6 +761,36 @@ def feathers(fig, s, edges, top=1.10, bottom=0.03, gather=0.40, centre=84, out=0
                 geo.face([skin(0.79, ts[q], o), skin(1.01, ts[q], o), skin(1.01, ts[q + 1], o), skin(0.79, ts[q + 1], o)], m)
 
 
+ODIN_EXTRAS = False      # True = the version with his spear and a raven on the shoulder
+
+
+def odin_extras(f):
+    # Gungnir in his right hand, light running up the shaft
+    sx, sy = -0.415, -0.335
+    grooved(f, [(sx, sy, z) for z in (0.0, 0.3, 0.6, 0.9, 1.2, 1.5)], [0.030] * 6)
+    f.stone.tube([(sx, sy, 1.47), (sx, sy, 1.50), (sx, sy, 1.54), (sx, sy, 1.56)], [0.034, 0.048, 0.048, 0.030], 8)
+    blade = [(1.54, 0.022, 0.020), (1.60, 0.050, 0.024), (1.67, 0.088, 0.024), (1.78, 0.056, 0.020), (1.93, 0.003, 0.003)]
+    f.stone.loft([[Vector((sx + x * w, sy + y * d, z)) for x, y in ((1, 0), (0.35, 1), (-0.35, 1), (-1, 0), (-0.35, -1), (0.35, -1))] for z, w, d in blade], strip=0)
+    dia = [Vector((sx + x, sy - 0.0275, z)) for x, z in ((0, 1.60), (0.026, 1.68), (0, 1.80), (-0.026, 1.68))]
+    f.glow.face(facing(dia, Vector((0, -1, 0))), GLOW, None, True)
+    f.plug.face(facing([p + Vector((0, -0.002, 0)) for p in dia], Vector((0, -1, 0))), ODEN, None, True)
+    f.stone.tube([(-0.30, -0.10, 1.05), (-0.42, -0.20, 0.96), (-0.420, -0.300, 0.93)], [0.085, 0.080, 0.058], 7, strip=1)                                       # sleeve
+    f.stone.tube([(-0.420, -0.275, 0.925), (-0.418, -0.335, 0.925), (-0.405, -0.390, 0.930)], [0.046, 0.058, 0.034], 6)                                        # fist
+    for k in range(3):
+        f.stone.tube([(sx - 0.052, sy + 0.01, 0.895 + 0.032 * k), (sx - 0.030, sy - 0.048, 0.895 + 0.032 * k), (sx + 0.035, sy - 0.048, 0.895 + 0.032 * k)], [0.014, 0.018, 0.013], 5)
+
+    # a raven on the other shoulder, looking where he looks
+    c = Vector((0.335, -0.035, 1.235))
+    at = lambda x, y, z: c + Vector((x, y, z))
+    f.stone.tube([at(0, 0.215, -0.085), at(0, 0.125, -0.005), at(0, 0.045, 0.055), at(0, -0.035, 0.115), at(0, -0.075, 0.180), at(0, -0.090, 0.225), at(0, -0.085, 0.258)],
+                 [0.016, 0.044, 0.070, 0.076, 0.056, 0.052, 0.018], 8, up=(1, 0, 0), strip=3)
+    f.stone.tube([at(0, -0.125, 0.218), at(0, -0.180, 0.215), at(0, -0.228, 0.186)], [0.029, 0.021, 0.003], 5)
+    for s in (1, -1):
+        lock(f, [at(s * 0.055, -0.05, 0.135), at(s * 0.078, 0.02, 0.085), at(s * 0.060, 0.12, 0.010), at(s * 0.018, 0.225, -0.060)], 0.044, 0.45, (s, 0, 0.3), 1)
+        f.stone.tube([at(s * 0.03, -0.01, 0.04), at(s * 0.032, -0.035, -0.045)], [0.018, 0.012], 5)
+        bead(f, at(s * 0.036, -0.118, 0.228), 0.011, (s * 0.8, -0.6, 0.1))
+
+
 def odin():
     f = Figure("odin", [(0.0, 0.50, 0.40, 0.02), (0.10, 0.50, 0.40, 0.02), (0.40, 0.455, 0.365, 0.02), (0.72, 0.41, 0.325, 0.02), (0.98, 0.365, 0.285, 0.02),
                         (1.12, 0.300, 0.255, 0.02), (1.26, 0.215, 0.225, 0.02), (1.42, 0.205, 0.225, 0.02), (1.56, 0.170, 0.195, 0.03), (1.68, 0.095, 0.115, 0.05), (1.76, 0.02, 0.03, 0.08)])
@@ -790,7 +820,13 @@ def odin():
         return ring
     f.stone.loft([hood(1.16, 0.02, 0.0), hood(1.24, 0.035, 0.10), hood(1.34, 0.035, 0.13), hood(1.46, 0.030, 0.13), hood(1.535, 0.022, 0.10), hood(1.60, 0.014, 0.0), hood(1.68, 0.006, 0), hood(1.76, 0, 0)], strip=0)
     rim = [f.at(t, z, 0.03) + Vector((0, -0.015, 0)) for t, z in ((-46, 1.17), (-49, 1.30), (-47, 1.44), (-34, 1.555), (0, 1.625), (34, 1.555), (47, 1.44), (49, 1.30), (46, 1.17))]
-    grooved(f, spline(rim, 17), [0.034] * 17)
+    rim = spline(rim, 17)
+    grooved(f, rim, [0.034] * 17)
+    brim = []                                                        # the cloth between the rim and the hood behind it
+    for q in rim:
+        o = Vector((q.x, 0, q.z - 1.33)).normalized()
+        brim.append([q + o * 0.022, q + o * 0.004 + Vector((0, 0.150, 0)), q - o * 0.022 + Vector((0, 0.150, 0)), q - o * 0.016])
+    f.stone.loft(brim, strip=2)
 
     # the face
     face = Geo()
@@ -814,31 +850,8 @@ def odin():
     f.stone.tube(braid[:15], [0.055] + [0.070 - 0.0022 * i if i % 2 else 0.050 - 0.0018 * i for i in range(1, 14)] + [0.024], 7, flat=0.8, up=(0, 1, 0.1), strip=2)
     f.stone.tube(braid[13:15], [0.036, 0.036], 8, strip=0)
     lock(f, [braid[14], braid[15], braid[16]], 0.036, 0.8)
-
-    # Gungnir in his right hand, light running up the shaft
-    sx, sy = -0.415, -0.335
-    grooved(f, [(sx, sy, z) for z in (0.0, 0.3, 0.6, 0.9, 1.2, 1.5)], [0.030] * 6)
-    f.stone.tube([(sx, sy, 1.47), (sx, sy, 1.50), (sx, sy, 1.54), (sx, sy, 1.56)], [0.034, 0.048, 0.048, 0.030], 8)
-    blade = [(1.54, 0.022, 0.020), (1.60, 0.050, 0.024), (1.67, 0.088, 0.024), (1.78, 0.056, 0.020), (1.93, 0.003, 0.003)]
-    f.stone.loft([[Vector((sx + x * w, sy + y * d, z)) for x, y in ((1, 0), (0.35, 1), (-0.35, 1), (-1, 0), (-0.35, -1), (0.35, -1))] for z, w, d in blade], strip=0)
-    dia = [Vector((sx + x, sy - 0.0275, z)) for x, z in ((0, 1.60), (0.026, 1.68), (0, 1.80), (-0.026, 1.68))]
-    f.glow.face(facing(dia, Vector((0, -1, 0))), GLOW, None, True)
-    f.plug.face(facing([p + Vector((0, -0.002, 0)) for p in dia], Vector((0, -1, 0))), ODEN, None, True)
-    f.stone.tube([(-0.30, -0.10, 1.05), (-0.42, -0.20, 0.96), (-0.420, -0.300, 0.93)], [0.085, 0.080, 0.058], 7, strip=1)                                       # sleeve
-    f.stone.tube([(-0.420, -0.275, 0.925), (-0.418, -0.335, 0.925), (-0.405, -0.390, 0.930)], [0.046, 0.058, 0.034], 6)                                        # fist
-    for k in range(3):
-        f.stone.tube([(sx - 0.052, sy + 0.01, 0.895 + 0.032 * k), (sx - 0.030, sy - 0.048, 0.895 + 0.032 * k), (sx + 0.035, sy - 0.048, 0.895 + 0.032 * k)], [0.014, 0.018, 0.013], 5)
-
-    # a raven on the other shoulder, looking where he looks
-    c = Vector((0.335, -0.035, 1.235))
-    at = lambda x, y, z: c + Vector((x, y, z))
-    f.stone.tube([at(0, 0.215, -0.085), at(0, 0.125, -0.005), at(0, 0.045, 0.055), at(0, -0.035, 0.115), at(0, -0.075, 0.180), at(0, -0.090, 0.225), at(0, -0.085, 0.258)],
-                 [0.016, 0.044, 0.070, 0.076, 0.056, 0.052, 0.018], 8, up=(1, 0, 0), strip=3)
-    f.stone.tube([at(0, -0.125, 0.218), at(0, -0.180, 0.215), at(0, -0.228, 0.186)], [0.029, 0.021, 0.003], 5)
-    for s in (1, -1):
-        lock(f, [at(s * 0.055, -0.05, 0.135), at(s * 0.078, 0.02, 0.085), at(s * 0.060, 0.12, 0.010), at(s * 0.018, 0.225, -0.060)], 0.044, 0.45, (s, 0, 0.3), 1)
-        f.stone.tube([at(s * 0.03, -0.01, 0.04), at(s * 0.032, -0.035, -0.045)], [0.018, 0.012], 5)
-        bead(f, at(s * 0.036, -0.118, 0.228), 0.011, (s * 0.8, -0.6, 0.1))
+    if ODIN_EXTRAS:
+        odin_extras(f)
     f.export()
 
 

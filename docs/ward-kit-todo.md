@@ -2,12 +2,12 @@
 
 State on 2026-12-25, branch `feature/team-ward-kit` (not merged). Seven figures (Odin, wolf, dragon, raven, stag, bear, sea serpent) on three base
 tiers work in game; T-53, T-57, T-58 and V-16 pass. Pictures: `images/ward-figures-ingame.jpg` (game: front, side, night, off),
-`images/ward-figures-preview.jpg` (Blender), `images/ward-kit-ingame.png` (wolf and dragon).
+`images/ward-kit-ingame.png` (wolf and dragon).
 
 ## Done
 
 - Channels close during an upgrade. `_openAt = -1` ("redo") was also the "all closed" value; it is `Redo` (-99) now.
-- Odin is the default figure. The game's guard stone stays as `stone`. Freya and Thor (the game's statues, no channels) are removed.
+- Odin is the default figure, without spear and raven (`ODIN_EXTRAS = True` in `make_ward_kit.py` brings them back). The game's guard stone stays as `stone`. Freya and Thor (the game's statues, no channels) are removed.
 - Grass does not come up through the base when the game's grass system runs (V-16). The earlier pictures had it switched off.
 
 ## To decide (Derrick)
