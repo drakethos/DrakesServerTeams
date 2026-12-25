@@ -7,13 +7,11 @@ tiers work in game; T-53, T-57, T-58 and V-16 pass. Pictures: `images/ward-figur
 ## Done
 
 - Channels close during an upgrade. `_openAt = -1` ("redo") was also the "all closed" value; it is `Redo` (-99) now.
-- Odin is the default figure. The game's guard stone stays as `stone`; Freya and Thor stay too.
+- Odin is the default figure. The game's guard stone stays as `stone`. Freya and Thor (the game's statues, no channels) are removed.
 - Grass does not come up through the base when the game's grass system runs (V-16). The earlier pictures had it switched off.
 
 ## To decide (Derrick)
 
-- Keep Freya and Thor? They are the game's own statues and have no channels, so they don't light up like the rest.
-- Merge? The branch also holds the older banner and logo work (first commit) and needs the unreleased Libs graft branch.
 
 ## Spares
 

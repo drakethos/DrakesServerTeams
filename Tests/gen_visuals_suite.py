@@ -213,11 +213,11 @@ T('V-06', 'team banners and flags with team logos, and the Team Ward with its mo
           extra=[H('wardSet', contains='capture 0.50', ward='wardCap', capture=0.5, captor='tide'), wait(3.5)], shots=('teams-ward-capture-half-night',)),
 ], 'Banners (standing, hanging) and flags for two teams carry their team logos; a vanilla chest beside them for comparison; the Team Ward on, off, and half-way through a capture by the other team (the rune ring changes color clockwise).')
 
-T('V-12', 'the Team Ward with its figure: wolf, dragon, stag, stone, Freya and Thor, day and night', [
+T('V-12', 'the Team Ward with its figure: wolf, dragon, stag and stone, day and night', [
     *setup_teams(), H('setTime', time=DAY), H('setAdmin', on=True),
     *to_clearing(),
     {'do': 'playAs', 'who': 'Alice'},
-    *[step for team, tag in (('ember', 'wolf'), ('tide', 'dragon'), ('moss', 'stag'), ('dusk', 'stone'), ('ember', 'freya'), ('tide', 'thor')) for step in (
+    *[step for team, tag in (('ember', 'wolf'), ('tide', 'dragon'), ('moss', 'stag'), ('dusk', 'stone')) for step in (
         H('setFigure', expect=tag, team=team, figure=tag),
         *spot('TeamWard', 'w_' + tag, team, dz=5.0, shots=(f'teams-figure-{tag}-day',)),
         H('setTime', time=NIGHT), wait(1.0), shot(f'teams-figure-{tag}-night'), H('setTime', time=DAY))],

@@ -311,52 +311,6 @@
       "name": "teams.setFigure",
       "args": {
         "team": "red",
-        "figure": "freya"
-      },
-      "expect": "freya",
-      "label": "then Freya, borrowed from the game statue"
-    },
-    {
-      "do": "wait",
-      "seconds": 1.2
-    },
-    {
-      "do": "hook",
-      "name": "teams.wardFigure",
-      "args": {
-        "ward": "w"
-      },
-      "contains": "freya|default:",
-      "label": "Freya stands on the ward with her own mesh"
-    },
-    {
-      "do": "hook",
-      "name": "teams.setFigure",
-      "args": {
-        "team": "red",
-        "figure": "thor"
-      },
-      "expect": "thor",
-      "label": "then Thor"
-    },
-    {
-      "do": "wait",
-      "seconds": 1.2
-    },
-    {
-      "do": "hook",
-      "name": "teams.wardFigure",
-      "args": {
-        "ward": "w"
-      },
-      "contains": "thor|",
-      "label": "Thor replaced Freya (and has at least one part)"
-    },
-    {
-      "do": "hook",
-      "name": "teams.setFigure",
-      "args": {
-        "team": "red",
         "figure": "unicorn"
       },
       "expect": "odin",

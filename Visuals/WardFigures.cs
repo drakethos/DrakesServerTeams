@@ -14,13 +14,7 @@ public static class WardFigures
     public const string Default = "odin";
 
     /// <summary>The figures a team can choose, in the order the admin window shows them.</summary>
-    public static readonly string[] Ids = { "odin", "wolf", "dragon", "raven", "stag", "bear", "serpent", "stone", "freya", "thor" };
-
-    /// <summary>Figures borrowed from the game's own statues (decorations in the Hammer's Statues tab): read from the prefab at runtime, nothing is shipped.</summary>
-    static readonly Dictionary<string, string> Borrowed = new() { ["freya"] = "StatueFreya", ["thor"] = "StatueThor" };
-
-    const float MaxHeight = 1.9f;   // the halos orbit above the figure
-    const float MaxWidth = 1.3f;    // stays inside the capture ring
+    public static readonly string[] Ids = { "odin", "wolf", "dragon", "raven", "stag", "bear", "serpent", "stone" };
 
     static readonly Dictionary<string, List<GlbModel.ModelPart>> Cache = new();
 
@@ -76,8 +70,6 @@ public static class WardFigures
     public static GameObject? Build(Transform ward, string id)
     {
         id = Normalize(id);
-        if (Borrowed.TryGetValue(id, out var prefabName))
-            return BuildBorrowed(ward, id, prefabName);
         if (id == "stone")
             return BuildVanilla(ward);
         if (TeamWard.StoneMaterial == null || TeamWard.GlowMaterial == null)
@@ -96,72 +88,5 @@ public static class WardFigures
         foreach (var part in parts)
             AddPart(part, holder.transform, ward.gameObject.layer);
         return holder;
-    }
-
-    /// <summary>
-    /// A statue from the game: its meshes (the nearest level of detail) with their own materials, scaled down to fit the plinth and
-    /// stood on it. The materials are the game's, so there is no team tint on the stone; the ward's crystals and rune ring still carry the team color.
-    /// </summary>
-    static GameObject? BuildBorrowed(Transform ward, string id, string prefabName)
-    {
-        var prefab = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(prefabName) : null;
-        if (prefab == null)
-        {
-            TeamsNet.Warn($"Ward figure '{id}': the game has no prefab '{prefabName}'.");
-            return null;
-        }
-        var allowed = new HashSet<Renderer>();
-        var lods = prefab.GetComponent<LODGroup>();
-        if (lods != null && lods.lodCount > 0)
-            foreach (var r in lods.GetLODs()[0].renderers)
-                if (r != null)
-                    allowed.Add(r);
-
-        var holder = new GameObject("figure_" + id + "_holder");
-        holder.transform.SetParent(ward, false);
-        var any = false;
-        var bounds = new Bounds();
-        foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
-        {
-            var mr = mf.GetComponent<MeshRenderer>();
-            if (mr == null || mf.sharedMesh == null || (allowed.Count > 0 && !allowed.Contains(mr)))
-                continue;
-            var m = prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
-            var go = new GameObject(mf.name);
-            go.transform.SetParent(holder.transform, false);
-            go.transform.localPosition = m.GetColumn(3);
-            go.transform.localRotation = m.rotation;
-            go.transform.localScale = m.lossyScale;
-            go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
-            // size of the part in the prefab's space
-            var b = TransformBounds(mf.sharedMesh.bounds, m);
-            if (any)
-                bounds.Encapsulate(b);
-            else
-                bounds = b;
-            any = true;
-        }
-        if (!any)
-        {
-            UnityEngine.Object.Destroy(holder);
-            return null;
-        }
-        var scale = Mathf.Min(1f, MaxHeight / Mathf.Max(0.01f, bounds.size.y), MaxWidth / Mathf.Max(0.01f, Mathf.Max(bounds.size.x, bounds.size.z)));
-        holder.transform.localScale = Vector3.one * scale;
-        // feet on the ground, centred
-        holder.transform.localPosition = new Vector3(-bounds.center.x * scale, -bounds.min.y * scale, -bounds.center.z * scale);
-        return holder;
-    }
-
-    static Bounds TransformBounds(Bounds b, Matrix4x4 m)
-    {
-        var result = new Bounds(m.MultiplyPoint3x4(b.center), Vector3.zero);
-        for (var i = 0; i < 8; i++)
-        {
-            var corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-            result.Encapsulate(m.MultiplyPoint3x4(corner));
-        }
-        return result;
     }
 }
