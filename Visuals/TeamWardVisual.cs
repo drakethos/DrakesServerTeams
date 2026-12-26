@@ -268,7 +268,7 @@ public sealed class TeamWardVisual : MonoBehaviour
             _on = 0f;       // the light comes back when the base stands
             var piece = GetComponent<Piece>();
             if (piece != null && _view != null && _view.IsOwner())
-                piece.m_placeEffect.Create(transform.position, transform.rotation);
+                GameFields.PlayEffect(piece.m_placeEffect, transform.position, transform.rotation);
         }
         else
         {

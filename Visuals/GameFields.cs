@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using HarmonyLib;
 using TMPro;
+using UnityEngine;
 
 namespace DrakesServerTeams;
 
@@ -36,4 +37,20 @@ static class GameFields
     public static ZNetView? View(TombStone tomb) => TombView?.GetValue(tomb) as ZNetView;
 
     public static TMP_Text? WorldText(TombStone tomb) => TombText?.GetValue(tomb) as TMP_Text;
+
+    static readonly System.Reflection.MethodInfo? EffectCreate = System.Array.Find(typeof(EffectList).GetMethods(), m => m.Name == "Create");
+
+    /// <summary>EffectList.Create(position, rotation): its last parameters differ between game versions, so the rest get their defaults.</summary>
+    public static void PlayEffect(EffectList? effect, Vector3 position, Quaternion rotation)
+    {
+        if (effect == null || EffectCreate == null)
+            return;
+        var ps = EffectCreate.GetParameters();
+        var args = new object?[ps.Length];
+        args[0] = position;
+        args[1] = rotation;
+        for (var i = 2; i < ps.Length; i++)
+            args[i] = ps[i].HasDefaultValue ? ps[i].DefaultValue : null;
+        EffectCreate.Invoke(effect, args);
+    }
 }
