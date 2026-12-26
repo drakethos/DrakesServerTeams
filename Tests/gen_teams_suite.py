@@ -834,7 +834,7 @@ T('T-56', 'logo tab: click through layers, colors, apply, revert and drafts', [
     *fresh_teams(), H('setAdmin', on=True),
     H('adminCommand', contains='plain icon', label='red starts without a logo', line='clearlogo red'),
     H('openPanel', open=True, tab='Logo', contains=''), wait(0.8),
-    *click('Crimson'),
+    *click('Red'),
     H('logoState', contains='red|sel -1|layers 1 star|dirty|shield:', label='base selected; a team without a logo starts from a starter draft that is not applied yet'),
     # base shape and colors
     *click('circle'),
@@ -873,9 +873,9 @@ T('T-56', 'logo tab: click through layers, colors, apply, revert and drafts', [
     # drafts survive switching team
     *click('square'),
     H('logoState', contains='|dirty|square:', label='a new unsaved change'),
-    *click('Saphire'),
+    *click('Blue'),
     H('logoState', contains='blue|', label='switched to the other team'),
-    *click('Crimson'),
+    *click('Red'),
     H('logoState', contains='red|sel -1|layers 2 star,moon|dirty|square:', label='the unsaved draft was still there'),
     *click('Apply to team'), wait(0.6),
     H('teamLogo', contains='square:', label='and applies', team='red'),

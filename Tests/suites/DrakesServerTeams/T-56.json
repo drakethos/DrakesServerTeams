@@ -92,7 +92,7 @@
     },
     {
       "do": "click",
-      "button": "Crimson"
+      "button": "Red"
     },
     {
       "do": "wait",
@@ -329,7 +329,7 @@
     },
     {
       "do": "click",
-      "button": "Saphire"
+      "button": "Blue"
     },
     {
       "do": "wait",
@@ -343,7 +343,7 @@
     },
     {
       "do": "click",
-      "button": "Crimson"
+      "button": "Red"
     },
     {
       "do": "wait",
