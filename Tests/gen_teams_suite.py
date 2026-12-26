@@ -50,7 +50,15 @@ def T(tid, title, steps, desc=''):
     tests[tid] = {'name': f'{tid} {title}', 'description': desc, 'steps': steps + [play('me')], 'asserts': [NOERR, NOERR_UNITY]}
 
 
+def fresh_teams():
+    """Known starting point: no stored members, no spawn points, no third team left over from another test."""
+    return [H('setDeathRules', enabled=False), H('removeTeam', team='green'),
+            H('defineTeam', team='red', title='Red', color='#C0392B'), H('defineTeam', team='blue', title='Blue', color='#2980B9'), H('clearSpawn', team='red'), H('clearSpawn', team='blue'), H('clearMembers'),
+            C({'1 Assignment/AssignmentMode': 'AdminOnly', '1 Assignment/PlayersCanSwitchTeams': 'false', '1 Assignment/MoveToSpawnOnFirstTeam': 'false', '7 Experimental/SpawnStonesExperimental': 'false'})]
+
+
 T('T-01', 'admin assignment and the published team', [
+    *fresh_teams(),
     *on_team('Alice', 'red'),
     H('myTeam', expect='red', label='Alice reads her own team'),
     H('guardNow', expect='red', label='the server publishes red on her player'),
@@ -138,13 +146,6 @@ GREEN_SPAWN = (100, 35, -100)
 
 def xyz(p):
     return f'{p[0]},{p[1]},{p[2]}'
-
-
-def fresh_teams():
-    """Known starting point: no stored members, no spawn points, no third team left over from another test."""
-    return [H('setDeathRules', enabled=False), H('removeTeam', team='green'),
-            H('defineTeam', team='red', title='Red', color='#C0392B'), H('defineTeam', team='blue', title='Blue', color='#2980B9'), H('clearSpawn', team='red'), H('clearSpawn', team='blue'), H('clearMembers'),
-            C({'1 Assignment/AssignmentMode': 'AdminOnly', '1 Assignment/PlayersCanSwitchTeams': 'false', '1 Assignment/MoveToSpawnOnFirstTeam': 'false', '7 Experimental/SpawnStonesExperimental': 'false'})]
 
 
 def four_players():
@@ -643,6 +644,7 @@ T('T-46', 'Shift+E opens the Team Ward settings for admins only', [
 ])
 
 T('T-47', 'the serverteams-spawns case: me on Red, Bjornita on Blue, two spawn points', [
+    *fresh_teams(),
     {'do': 'case', 'name': 'serverteams-spawns'},
     wait(3.0),
     H('teamOf', expect='red', label='I am on Red', player='me'),
